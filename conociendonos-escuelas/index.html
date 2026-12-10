@@ -1,0 +1,2580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F4667">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Conociéndonos">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Conociéndonos 2.0 — Prototipo navegable (Iteración 3 — Presencia y Ternura)</title>
+<style>
+:root{
+  --azul:#2C5F8A; --azul-suave:#EAF1F7; --azul-oscuro:#1F4667;
+  --verde:#4B8B6F; --verde-suave:#E9F3EE;
+  --ambar:#B8862C; --ambar-suave:#FBF1DE;
+  --rojo:#A6543F; --rojo-suave:#F7EAE6;
+  --ternura:#7D5A6B; --ternura-suave:#F4ECF0;
+  --gris-900:#2A2E33; --gris-700:#565C64; --gris-500:#7C838C; --gris-300:#C7CCD1; --gris-100:#EEF0F2;
+  --superficie-consulta:#F4F4F2;
+  --fondo:#FAFAF8; --tarjeta:#FFFFFF;
+
+  --borde-radius:10px;
+  --sombra:0 1px 2px rgba(30,30,30,.06), 0 1px 8px rgba(30,30,30,.05);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  background:var(--fondo); color:var(--gris-900); line-height:1.5;
+  font-size:15px;
+}
+h1,h2,h3,h4{font-weight:600; margin:0 0 8px 0; line-height:1.25;}
+h1{font-size:22px;}
+h2{font-size:17px;}
+h3{font-size:15px;}
+p{margin:0 0 10px 0;}
+a{color:var(--azul); text-decoration:none;}
+.small{font-size:12.5px; color:var(--gris-500);}
+.muted{color:var(--gris-500);}
+button{font-family:inherit; font-size:14px; cursor:pointer;}
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+  outline:3px solid var(--azul-oscuro); outline-offset:2px;
+}
+
+/* ---------- layout shell ---------- */
+#proto-banner{
+  background:var(--gris-900); color:#fff; text-align:center; font-size:12.5px;
+  padding:5px 8px calc(5px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
+  padding-right:calc(8px + env(safe-area-inset-right, 0px));
+  letter-spacing:.02em;
+}
+#app-shell{display:flex; min-height:calc(100vh - 28px); min-height:calc(100dvh - 28px);}
+#sidebar{
+  width:210px; background:var(--tarjeta); border-right:1px solid var(--gris-100);
+  display:flex; flex-direction:column; padding:14px 10px; flex-shrink:0;
+  padding-left:calc(10px + env(safe-area-inset-left, 0px));
+}
+#sidebar .brand{font-weight:700; font-size:16px; color:var(--azul-oscuro); padding:6px 10px 16px;}
+.navlink{
+  display:flex; align-items:center; gap:8px; padding:11px 10px; border-radius:8px; color:var(--gris-700);
+  font-size:14px; margin-bottom:2px; cursor:pointer; border:none; background:none; text-align:left; width:100%;
+  min-height:44px;
+}
+.navlink:hover{background:var(--gris-100);}
+.navlink.active{background:var(--azul-suave); color:var(--azul-oscuro); font-weight:600;}
+.navlink .ic{width:18px; text-align:center;}
+.navlink[disabled]{opacity:.4; cursor:not-allowed;}
+#sidebar .navgroup-label{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--gris-500); margin:14px 10px 4px;}
+
+#main-col{flex:1; min-width:0; display:flex; flex-direction:column;}
+#topbar{
+  background:var(--tarjeta); border-bottom:1px solid var(--gris-100); padding:10px 20px;
+  padding-right:calc(20px + env(safe-area-inset-right, 0px));
+  display:flex; align-items:center; justify-content:space-between; gap:12px; position:sticky; top:0; z-index:20;
+  flex-wrap:wrap;
+}
+#topbar .ctx{font-size:13px; color:var(--gris-700);}
+#topbar .ctx b{color:var(--gris-900);}
+#topbar-right{display:flex; align-items:center; gap:14px;}
+.iconbtn{background:none; border:none; font-size:18px; position:relative; padding:10px; border-radius:6px; color:var(--gris-700); min-width:44px; min-height:44px;}
+.iconbtn:hover{background:var(--gris-100);}
+.badge-count{
+  position:absolute; top:-2px; right:-2px; background:var(--rojo); color:#fff; font-size:10px;
+  border-radius:8px; min-width:15px; height:15px; display:flex; align-items:center; justify-content:center; padding:0 3px;
+}
+#account-chip{display:flex; align-items:center; gap:6px; background:var(--gris-100); border:none; border-radius:20px; padding:8px 12px 8px 6px; min-height:44px;}
+.avatar{width:24px; height:24px; border-radius:50%; background:var(--azul); color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0;}
+
+#content{padding:22px 26px 60px; max-width:980px; padding-right:calc(26px + env(safe-area-inset-right, 0px)); padding-left:calc(26px + 0px);}
+.breadcrumb{font-size:12.5px; color:var(--gris-500); margin-bottom:10px;}
+.breadcrumb a{color:var(--gris-500);}
+.breadcrumb .cur{color:var(--gris-900); font-weight:600;}
+
+/* ---------- cards & chips ---------- */
+.card{
+  background:var(--tarjeta); border:1px solid var(--gris-100); border-radius:var(--borde-radius);
+  box-shadow:var(--sombra); padding:16px 18px; margin-bottom:14px;
+}
+.card.consulta{background:var(--superficie-consulta); border-color:var(--gris-100);}
+.card.clickable{cursor:pointer;}
+.card.clickable:hover{border-color:var(--azul);}
+.card.dim{opacity:.72;}
+
+.chip{
+  display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600;
+  padding:3px 10px; border-radius:20px; letter-spacing:.01em;
+}
+.chip-activo{background:var(--verde-suave); color:var(--verde);}
+.chip-pendiente{background:var(--ambar-suave); color:var(--ambar);}
+.chip-cerrado{background:var(--gris-100); color:var(--gris-700);}
+.chip-vencida, .chip-revocada{background:var(--rojo-suave); color:var(--rojo);}
+.chip-familia{background:#EFE9F7; color:#6A4E97;}
+.chip-escuela{background:#E4F0F5; color:#2C6E8A;}
+
+.chip-aprendizaje-propuesto{background:#E7EAF2; color:#4C5B85;}
+.chip-aprendizaje-construccion{background:var(--azul-suave); color:var(--azul);}
+.chip-aprendizaje-sustentado{background:var(--verde-suave); color:var(--verde);}
+.chip-aprendizaje-revision{background:var(--ambar-suave); color:var(--ambar);}
+.chip-aprendizaje-cerrado{background:var(--gris-100); color:var(--gris-700);}
+
+.chip-estr-explorar{background:var(--gris-100); color:var(--gris-700);}
+.chip-estr-exploracion{background:var(--azul-suave); color:var(--azul);}
+.chip-estr-resultados{background:var(--verde-suave); color:var(--verde);}
+.chip-estr-ajustes{background:var(--ambar-suave); color:var(--ambar);}
+.chip-estr-pausa{background:#F1EEE6; color:#8A7A4E;}
+.chip-estr-cerrada{background:var(--gris-100); color:var(--gris-700);}
+
+/* buttons */
+.btn{border-radius:8px; padding:10px 16px; font-weight:600; border:1px solid transparent; display:inline-flex; align-items:center; gap:6px; min-height:44px; touch-action:manipulation;}
+.btn-primary{background:var(--azul); color:#fff;}
+.btn-primary:hover{background:var(--azul-oscuro);}
+.btn-secondary{background:#fff; border-color:var(--gris-300); color:var(--gris-900);}
+.btn-secondary:hover{border-color:var(--azul);}
+.btn-text{background:none; border:none; color:var(--azul); padding:10px 6px; font-weight:600; min-height:40px;}
+.btn-danger{background:#fff; border-color:var(--rojo); color:var(--rojo);}
+.btn-danger:hover{background:var(--rojo-suave);}
+.btn-sm{padding:8px 12px; font-size:13px; min-height:38px;}
+.btn[disabled]{opacity:.45; cursor:not-allowed;}
+.btn-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
+
+/* forms */
+.field{margin-bottom:14px;}
+.field label{display:block; font-size:13px; font-weight:600; margin-bottom:5px;}
+.field .req{color:var(--rojo);}
+.field .help{font-size:12px; color:var(--gris-500); margin-top:4px;}
+.field input[type=text], .field input[type=date], .field textarea, .field select{
+  width:100%; padding:11px 12px; border:1px solid var(--gris-300); border-radius:8px; font-size:16px; font-family:inherit;
+  -webkit-appearance:none; appearance:none;
+}
+.field textarea{min-height:70px; resize:vertical;}
+.field.err input, .field.err textarea{border-color:var(--rojo);}
+.field .errtext{color:var(--rojo); font-size:12.5px; margin-top:4px; display:none;}
+.field.err .errtext{display:block;}
+.field-row{display:flex; gap:12px;}
+.field-row .field{flex:1;}
+
+/* tabs */
+.tabs{display:flex; gap:2px; border-bottom:1px solid var(--gris-100); margin-bottom:16px; flex-wrap:wrap;}
+.tab{padding:9px 14px; font-size:13.5px; font-weight:600; color:var(--gris-500); border:none; background:none; border-bottom:2px solid transparent; cursor:pointer;}
+.tab.active{color:var(--azul); border-bottom-color:var(--azul);}
+.tab:hover{color:var(--azul-oscuro);}
+
+/* vigencia bar */
+.vigencia{margin:6px 0;}
+.vigencia .bar{height:6px; background:var(--gris-100); border-radius:4px; overflow:hidden; margin-bottom:4px;}
+.vigencia .bar-fill{height:100%; border-radius:4px;}
+.vigencia.ok .bar-fill{background:var(--verde);}
+.vigencia.pronto .bar-fill{background:var(--ambar);}
+.vigencia.vencida .bar-fill{background:var(--rojo);}
+.vigencia-text{font-size:12.5px; font-weight:600;}
+.vigencia.ok .vigencia-text{color:var(--verde);}
+.vigencia.pronto .vigencia-text{color:var(--ambar);}
+.vigencia.vencida .vigencia-text{color:var(--rojo);}
+
+/* banners */
+.banner{border-radius:8px; padding:10px 14px; font-size:13.5px; margin-bottom:14px; display:flex; gap:10px; align-items:flex-start;}
+.banner-info{background:var(--azul-suave); color:var(--azul-oscuro);}
+.banner-warn{background:var(--ambar-suave); color:#7A5A1B;}
+.banner-neutral{background:var(--gris-100); color:var(--gris-700);}
+.nota-ternura{
+  background:var(--ternura-suave); color:var(--ternura); border-radius:8px; padding:9px 12px;
+  font-size:13px; font-style:italic; margin:6px 0 14px; display:flex; gap:10px; align-items:flex-start;
+  border-left:3px solid var(--ternura);
+}
+.nota-ternura .txt{flex:1;}
+.nota-ternura .cerrar{
+  background:none; border:none; color:var(--ternura); font-style:normal; font-weight:700;
+  cursor:pointer; padding:8px; line-height:1; opacity:.6; min-width:32px; min-height:32px;
+}
+.nota-ternura .cerrar:hover{opacity:1;}
+
+/* toasts */
+#toast-region{position:fixed; top:16px; right:16px; z-index:200; display:flex; flex-direction:column; gap:8px; max-width:340px;}
+.toast{background:var(--verde-suave); color:#2E6349; border-radius:8px; padding:10px 14px; font-size:13.5px; box-shadow:var(--sombra); border:1px solid #cfe6da;}
+
+/* modal */
+#modal-overlay{position:fixed; inset:0; background:rgba(30,32,34,.45); display:none; align-items:center; justify-content:center; z-index:100; padding:20px; padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px));}
+#modal-overlay.open{display:flex;}
+.modal{background:#fff; border-radius:12px; max-width:480px; width:100%; padding:22px 24px; box-shadow:0 10px 40px rgba(0,0,0,.2); max-height:85vh; max-height:85dvh; overflow:auto; -webkit-overflow-scrolling:touch;}
+.modal h2{margin-bottom:4px;}
+.modal .modal-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:18px;}
+.modal .warn-box{background:var(--ambar-suave); color:#7A5A1B; border-radius:8px; padding:10px 12px; font-size:13px; margin:12px 0;}
+
+/* misc */
+.divider{border:none; border-top:1px solid var(--gris-100); margin:14px 0;}
+.trace-panel{background:var(--superficie-consulta); border-radius:8px; padding:10px 12px; font-size:12px; color:var(--gris-700); max-height:150px; overflow:auto;}
+.trace-panel .ln{padding:2px 0; border-bottom:1px dashed var(--gris-300);}
+.trace-panel .ln:last-child{border:none;}
+.empty-state{text-align:center; padding:40px 20px; color:var(--gris-500);}
+.dl{display:grid; grid-template-columns:140px 1fr; gap:6px 14px; font-size:13.5px;}
+.dl dt{color:var(--gris-500); font-weight:600;}
+.dl dd{margin:0;}
+.section-label{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--gris-500); margin:18px 0 8px;}
+
+/* responsive */
+html, body{overflow-x:hidden; max-width:100%;}
+#content, .card, .modal, table{max-width:100%;}
+table{display:block; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+
+@media (max-width:760px){
+  #app-shell{flex-direction:column;}
+  #sidebar{
+    width:100%; flex-direction:row; overflow-x:auto; -webkit-overflow-scrolling:touch; border-right:none; border-bottom:1px solid var(--gris-100);
+    padding:8px; padding-left:calc(8px + env(safe-area-inset-left, 0px)); padding-right:calc(8px + env(safe-area-inset-right, 0px)); gap:2px;
+  }
+  #sidebar .brand{display:none;}
+  #sidebar .navgroup-label{display:none;}
+  .navlink{white-space:nowrap; padding:11px 12px;}
+  #topbar{padding:8px 14px; padding-right:calc(14px + env(safe-area-inset-right, 0px));}
+  #topbar .ctx{font-size:12px; line-height:1.5;}
+  #content{padding:16px; padding-right:calc(16px + env(safe-area-inset-right, 0px)); padding-bottom:calc(60px + env(safe-area-inset-bottom, 0px));}
+  .field-row{flex-direction:column; gap:0;}
+  .modal{max-width:100%; width:100%; max-height:92dvh; max-height:92vh; border-radius:16px 16px 0 0; margin-top:auto;}
+  #modal-overlay{padding:0; align-items:flex-end;}
+  .dl{grid-template-columns:1fr;}
+  .dl dt{margin-top:8px;}
+  h1{font-size:20px;}
+}
+@media (max-width:420px){
+  .btn{padding:10px 12px; font-size:13.5px;}
+  .card{padding:13px 14px;}
+}
+@media (orientation:landscape) and (max-height:480px){
+  .modal{max-height:96dvh; max-height:96vh;}
+}
+</style>
+</head>
+<body>
+<div id="proto-banner">PROTOTIPO NAVEGABLE — ITERACIÓN 3 · PRESENCIA Y TERNURA · DATOS ÚNICAMENTE FICTICIOS · Conociéndonos 2.0</div>
+<div id="demo-banner" style="display:none; background:#6A4E97; color:#fff; text-align:center; font-size:13px; padding:7px 8px; font-weight:700; letter-spacing:.02em;">
+  ENTORNO DEMOSTRATIVO — DATOS FICTICIOS
+  <button onclick="salirModoDemo()" style="margin-left:14px; background:#fff; color:#6A4E97; border:none; border-radius:6px; padding:3px 10px; font-weight:700; cursor:pointer;">Salir del Modo Demostración</button>
+</div>
+<div id="app-shell">
+  <nav id="sidebar" aria-label="Navegación principal"></nav>
+  <div id="main-col">
+    <header id="topbar"></header>
+    <main id="content" tabindex="-1"></main>
+  </div>
+</div>
+<div id="toast-region" aria-live="polite"></div>
+<div id="modal-overlay" role="presentation"></div>
+
+<script>
+/* ============================================================
+   CONOCIÉNDONOS 2.0 — PROTOTIPO NAVEGABLE (ITERACIÓN 1)
+   Vanilla JS, un solo archivo, sin backend real.
+   Toda acción con efecto de "backend" está simulada y marcada
+   como tal en el panel de trazabilidad de cada pantalla.
+   ============================================================ */
+
+// ---------- utilidades de fecha ----------
+function todayISO(){ return "2026-08-24"; }
+function addDays(iso, days){ const d=new Date(iso+"T00:00:00"); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10); }
+function daysBetween(a,b){ return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/86400000); }
+function fmt(iso){ const d=new Date(iso+"T00:00:00"); return d.toLocaleDateString("es-MX",{day:"2-digit",month:"short",year:"numeric"}); }
+function nowStamp(){ return "24/08/2026, " + new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"}); }
+
+// ---------- DATOS FICTICIOS (ninguno corresponde a personas reales) ----------
+const DATA = {
+  espacios: [
+    {id:"fam", tipo:"Familia", etiqueta:"Familia — Relación con Persona acompañada (ficticia)"},
+    {id:"esc", tipo:"Escuela", etiqueta:"Escuela — Docente de 4°A (cuenta institucional ficticia)"}
+  ],
+  usuario: { nombre:"Usuario Demostrativo", correoFam:"familia.demo@ejemplo-ficticio.org", correoEsc:"docente.demo@docente.aefcm.gob.mx" },
+  procesos: [
+    {
+      id:"P1", estado:"activo", espacio:"Familia",
+      situacion:"Dificultad para iniciar la tarea escolar sin acompañamiento cercano de un adulto",
+      finalidad:"Comprender qué apoyos ayudan a iniciar la tarea con mayor autonomía",
+      pregunta:"¿Qué condiciones ayudan a que la tarea se inicie sin necesitar recordatorios repetidos?",
+      contexto:"En casa, después de la escuela, durante la tarea de matemáticas",
+      creado:"2026-06-02", proximaRevision:"2026-09-02", ampliaciones:1,
+      refPersona:"Proceso vinculado a una Relación familiar (referencia ficticia)"
+    },
+    {
+      id:"P2", estado:"cerrado", espacio:"Familia",
+      situacion:"Conflictos frecuentes al compartir materiales durante el trabajo en equipo",
+      finalidad:"Comprender qué ayuda a compartir materiales sin conflicto",
+      pregunta:"¿Qué acuerdos previos reducen el conflicto al compartir materiales?",
+      contexto:"En el aula, durante actividades de trabajo en equipo",
+      creado:"2026-02-10", cerrado:"2026-06-10", proximaRevision:null, ampliaciones:0,
+      refPersona:"Proceso vinculado a una Relación familiar (referencia ficticia)"
+    }
+  ],
+  situacionesAmpliacion:{
+    P1:[{fecha:"2026-07-14", descripcion:"La dificultad también aparece los fines de semana con tareas de lectura", contexto:"En casa, sábados por la mañana"}]
+  },
+  observaciones:{
+    P1:[
+      {id:"O1", fecha:"2026-06-05", perspectiva:"Familia", descripcion:"Tardó 25 minutos en sentarse a trabajar; se distrajo varias veces antes de comenzar."},
+      {id:"O2", fecha:"2026-06-19", perspectiva:"Familia", descripcion:"Con un temporizador visible, comenzó la tarea a los 6 minutos."},
+      {id:"O3", fecha:"2026-07-02", perspectiva:"Escuela", descripcion:"En el aula, inicia el trabajo individual con mayor facilidad cuando la consigna está dividida en pasos escritos."},
+      {id:"O4", fecha:"2026-07-20", perspectiva:"Familia", descripcion:"El fin de semana, con la tarea anticipada la noche anterior, comenzó sin recordatorios.", voz:"Hoy sí sabía qué me tocaba, no tuve que adivinar."}
+    ],
+    P2:[
+      {id:"O5", fecha:"2026-02-15", perspectiva:"Escuela", descripcion:"Se negoció el uso de materiales antes de iniciar la actividad, sin intervención docente."}
+    ]
+  },
+  estrategias:{
+    P1:[
+      {id:"E1", descripcion:"Usar un temporizador visual de 10 minutos antes de iniciar", estado:"Con resultados observados", origen:"Familia"},
+      {id:"E2", descripcion:"Anticipar la tarea la noche anterior, revisando juntos qué se necesita", estado:"En exploración", origen:"Familia"},
+      {id:"E3", descripcion:"Trabajar en un espacio distinto al de juego", estado:"Requiere ajustes", origen:"Escuela"},
+      {id:"E4", descripcion:"Dividir la tarea en pasos escritos y visibles", estado:"Cerrada", origen:"Escuela", notaOrigen:null}
+    ],
+    P2:[
+      {id:"E5", descripcion:"Dividir la tarea en pasos escritos y visibles", estado:"Por explorar", origen:"Escuela", notaOrigen:"Basada en una Estrategia explorada antes en otro Proceso"}
+    ]
+  },
+  resultados:{
+    E1:[
+      {fecha:"2026-06-19", descripcion:"Comenzó la tarea a los 6 minutos, sin recordatorios adicionales."},
+      {fecha:"2026-07-03", descripcion:"Comenzó a los 8 minutos; pidió ayuda para configurar el temporizador."}
+    ],
+    E3:[
+      {fecha:"2026-06-28", descripcion:"El cambio de espacio no mostró diferencia clara; se sugiere ajustar el horario también."}
+    ]
+  },
+  aprendizajes:{
+    P1:[
+      {id:"L1", descripcion:"Iniciar resulta más fácil cuando la tarea se presenta dividida en pasos concretos y con un límite de tiempo visible.", estado:"Sustentado contextualmente", evidencia:["O2","O3"], ia:false},
+      {id:"L2", descripcion:"Anticipar la tarea la noche anterior podría reducir la necesidad de recordatorios.", estado:"Propuesto", evidencia:["O4"], ia:true, iaConfirmadoPor:"Usuario Demostrativo"},
+      {id:"L3", descripcion:"Las tareas largas sin pausas visibles generaban mayor frustración al iniciar.", estado:"Cerrado", evidencia:["O1"], ia:false}
+    ]
+  },
+  acuerdos:{
+    P1:[
+      {id:"AC1", estado:"Confirmado", contenido:"Familia y Escuela acuerdan usar el mismo temporizador visual de 10 minutos, tanto en casa como en el trabajo individual en el aula.",
+       seguimientos:[{fecha:"2026-07-10", descripcion:"Ambas partes reportan que el temporizador sigue en uso."}]}
+    ]
+  },
+  conexiones:[
+    {id:"C1", procesoId:"P1", estado:"Activa", familiaLabel:"Familia (Relación ficticia)", escuelaLabel:"Escuela — Prof. Ana (ficticia), 4°A",
+     elementos:[
+       {tipo:"Observación", ref:"O3", resumen:"Observación del 02/07/2026 sobre inicio de trabajo individual"},
+       {tipo:"Aprendizaje", ref:"L1", resumen:"Aprendizaje: pasos concretos y límite de tiempo visible"}
+     ]}
+  ],
+  autorizaciones:[
+    {id:"A1", tipo:"ordinaria", otorgante:"Familia (ficticia)", receptor:"Prof. Ana López (docente.ana@docente.aefcm.gob.mx)",
+     objeto:"Proceso P1", finalidad:"Colaborar en el seguimiento del proceso de la tarea escolar",
+     inicio:"2026-06-02", vigenciaDias:90, estado:"vigente"},
+    {id:"A2", tipo:"ordinaria", otorgante:"Familia (ficticia)", receptor:"Prof. Ana López (docente.ana@docente.aefcm.gob.mx)",
+     objeto:"Aprendizaje L1", finalidad:"Consultar el aprendizaje compartido para dar continuidad en el aula",
+     inicio:"2026-05-31", vigenciaDias:90, estado:"vigente"},
+    {id:"A3", tipo:"ordinaria", otorgante:"Familia (ficticia)", receptor:"Colaborador Temporal (ficticio)",
+     objeto:"Proceso P2", finalidad:"Apoyar temporalmente el seguimiento del proceso",
+     inicio:"2026-03-01", vigenciaDias:60, estado:"revocada", revocadaEl:"2026-04-15", revocadaPor:"Familia (ficticia)"}
+  ],
+  notificaciones:[
+    {id:"N1", tipo:"Conexión aceptada", fecha:"2026-06-03", leida:true, texto:"La Escuela aceptó tu solicitud de conexión.", destino:{screen:"puente"}},
+    {id:"N2", tipo:"Autorización próxima a vencer", fecha:"2026-08-20", leida:false, texto:"Una autorización que otorgaste está próxima a vencer.", destino:{screen:"autorizaciones"}},
+    {id:"N3", tipo:"Acuerdo confirmado", fecha:"2026-07-05", leida:false, texto:"Se confirmó un Acuerdo en un Proceso.", destino:{screen:"proceso", params:{id:"P1", tab:"acuerdos"}}},
+    {id:"N4", tipo:"Seguimiento registrado", fecha:"2026-07-10", leida:true, texto:"Se registró un nuevo seguimiento en un Acuerdo.", destino:{screen:"proceso", params:{id:"P1", tab:"acuerdos"}}},
+    {id:"N5", tipo:"Elemento compartido", fecha:"2026-07-02", leida:true, texto:"Se compartió un elemento contigo a través del Puente.", destino:{screen:"puente"}}
+  ]
+};
+
+// Ajustar A2 para que quede "próxima a vencer" respecto de hoy (24/08/2026)
+DATA.autorizaciones[1].inicio = "2026-05-31"; // vence 2026-08-29 → 5 días, próxima a vencer
+
+// ============================================================
+// ITERACIÓN 2 — datos añadidos (todos ficticios)
+// ============================================================
+
+// Directorio de personas verificadas, para el selector de receptor institucional (Punto de Auditoría 3)
+const PERSONAS_VERIFICADAS = [
+  {id:"pv1", nombre:"Prof. Ana López", correo:"docente.ana@docente.aefcm.gob.mx", institucion:"Escuela Primaria \"Ejemplo Ficticio\" (ficticia)", contexto:"Docente de 4°A", institucional:true, facultada:false},
+  {id:"pv2", nombre:"Prof. Luis Herrera", correo:"docente.luis@docente.aefcm.gob.mx", institucion:"Escuela Primaria \"Ejemplo Ficticio\" (ficticia)", contexto:"Docente de 4°B — sin relación vigente con este Proceso", institucional:true, facultada:false},
+  {id:"pv3", nombre:"Mtra. Carla Jiménez", correo:"carla.jimenez@aefcm.gob.mx", institucion:"Zona Escolar 12 (ficticia)", contexto:"Responsable institucional, previamente facultada para Autorización de consolidación", institucional:true, facultada:true},
+  {id:"pv4", nombre:"Marta Colaboradora", correo:"colaboradora.demo@ejemplo-ficticio.org", institucion:"N/A — cuenta no institucional", contexto:"Colaboradora temporal (Familia)", institucional:false, facultada:false},
+];
+
+// Actores de demostración — herramienta exclusiva del prototipo, nunca del sistema productivo
+const ACTORES = [
+  {id:"fam", nombre:"Usuario Demostrativo", correo:"familia.demo@ejemplo-ficticio.org", tipo:"Familia", rolLabel:"Administrador familiar", desc:"Dueño de sus propios Procesos."},
+  {id:"docA", nombre:"Prof. Ana López", correo:"docente.ana@docente.aefcm.gob.mx", tipo:"Escuela", rolLabel:"Docente con Autorización vigente", desc:"Tiene una Autorización vigente sobre el Proceso activo (P1)."},
+  {id:"docB", nombre:"Prof. Luis Herrera", correo:"docente.luis@docente.aefcm.gob.mx", tipo:"Escuela", rolLabel:"Docente sin Autorización vigente", desc:"No tiene ninguna Autorización vigente sobre ningún Proceso."},
+  {id:"colab", nombre:"Marta Colaboradora", correo:"colaboradora.demo@ejemplo-ficticio.org", tipo:"Familia", rolLabel:"Colaboradora temporal", desc:"Autorización específica y acotada, nunca amplia por defecto."},
+];
+function actorInfo(id){ return ACTORES.find(a=>a.id===id) || ACTORES[0]; }
+
+// Autorización adicional del Colaborador temporal (acotada, Proceso P1)
+DATA.autorizaciones.push({id:"A4", tipo:"ordinaria", otorgante:"Familia (ficticia)", receptor:"Marta Colaboradora (colaboradora.demo@ejemplo-ficticio.org)",
+  objeto:"Proceso P1", finalidad:"Apoyar puntualmente en la exploración de una Estrategia, de forma acotada", inicio:"2026-07-20", vigenciaDias:90, estado:"vigente"});
+// Autorización histórica de Docente B, ya vencida (Escenario E del encargo)
+DATA.autorizaciones.push({id:"A5", tipo:"ordinaria", otorgante:"Familia (ficticia)", receptor:"Prof. Luis Herrera (docente.luis@docente.aefcm.gob.mx)",
+  objeto:"Proceso P2", finalidad:"Apoyo temporal ya concluido", inicio:"2026-01-01", vigenciaDias:30, estado:"vigente"}); // vence 2026-01-31, ya vencida respecto de hoy
+
+// Relación institucional docente-Proceso, para el Panel Institucional (cambio de docente/escuela)
+const DATA_RELACIONES = [
+  {id:"R1", procesoId:"P1", docenteId:"docA", vigente:true, inicio:"2026-06-02", escuela:"Escuela Primaria \"Ejemplo Ficticio\" (ficticia)"}
+];
+
+// Historial de versiones por entidad, para Recuperación/Corrección (Punto de Auditoría 20-21)
+const DATA_HISTORIAL = {
+  O1: [
+    {fecha:"2026-06-05", actor:"Usuario Demostrativo", accion:"Registro original", contenido:"Tardó 25 min en sentarse a trabajr; se distrajo varias veces antes de comenzar."},
+    {fecha:"2026-06-06", actor:"Usuario Demostrativo", accion:"Corrección de error de captura", contenido:"Tardó 25 minutos en sentarse a trabajar; se distrajo varias veces antes de comenzar."}
+  ]
+};
+
+// Fotografía del estado inicial, para el Modo Demostración (entorno aislado, Punto 11 de Fase 7.2)
+const SEED_SNAPSHOT = JSON.parse(JSON.stringify(DATA));
+const SEED_RELACIONES = JSON.parse(JSON.stringify(DATA_RELACIONES));
+const SEED_HISTORIAL = JSON.parse(JSON.stringify(DATA_HISTORIAL));
+function resetDataFrom(snap){ Object.keys(DATA).forEach(k=>delete DATA[k]); Object.keys(snap).forEach(k=>{ DATA[k]=JSON.parse(JSON.stringify(snap[k])); }); }
+function resetArrayFrom(arr, snap){ arr.length=0; snap.forEach(x=>arr.push(JSON.parse(JSON.stringify(x)))); }
+function resetObjFrom(obj, snap){ Object.keys(obj).forEach(k=>delete obj[k]); Object.keys(snap).forEach(k=>{ obj[k]=JSON.parse(JSON.stringify(snap[k])); }); }
+let _prevDataBackup=null, _prevRelBackup=null, _prevHistBackup=null;
+function entrarModoDemo(){
+  _prevDataBackup = JSON.parse(JSON.stringify(DATA));
+  _prevRelBackup = JSON.parse(JSON.stringify(DATA_RELACIONES));
+  _prevHistBackup = JSON.parse(JSON.stringify(DATA_HISTORIAL));
+  resetDataFrom(SEED_SNAPSHOT);
+  resetArrayFrom(DATA_RELACIONES, SEED_RELACIONES);
+  resetObjFrom(DATA_HISTORIAL, SEED_HISTORIAL);
+  STATE.modoDemo = true;
+  STATE.autenticado = true;
+  STATE.actor = "fam";
+  STATE.espacio = "fam";
+  STATE.sesion.activa = true;
+  STATE.sesion.inicioSesion = nowStamp();
+  STATE.trace = [];
+  STATE.history = [];
+  pushTrace("Entrada al Modo Demostración: entorno aislado y separado del entorno normal; datos ficticios reiniciados a su estado inicial.");
+  goTo("mis-procesos");
+}
+function salirModoDemo(){
+  resetDataFrom(_prevDataBackup);
+  resetArrayFrom(DATA_RELACIONES, _prevRelBackup);
+  resetObjFrom(DATA_HISTORIAL, _prevHistBackup);
+  STATE.modoDemo = false;
+  STATE.autenticado = false;
+  STATE.actor = "fam"; STATE.espacio = null;
+  STATE.screen = "acceso"; STATE.history=[];
+  render();
+}
+
+function esVigente(a){
+  if(a.estado!=="vigente") return false;
+  return vigenciaInfo(a).cls !== "vencida";
+}
+function autorizacionVigentePara(actorId, objeto){
+  const actor = actorInfo(actorId);
+  if(actor.id==="fam") return true; // Administrador familiar: dueño de sus propios Procesos
+  return DATA.autorizaciones.some(a => esVigente(a) && a.receptor.includes(actor.correo) && a.objeto===objeto);
+}
+function autorizacionRelevantePara(actorId, objeto){
+  // para explicar el motivo de un acceso denegado: busca cualquier Autorización (vigente o no) de este actor sobre este objeto
+  const actor = actorInfo(actorId);
+  return DATA.autorizaciones.filter(a=>a.receptor.includes(actor.correo) && a.objeto===objeto).sort((x,y)=> (x.inicio<y.inicio?1:-1))[0] || null;
+}
+
+// ============================================================
+// H1 (Fase 8.1) — Control de acceso a Conexiones del Puente
+// ============================================================
+// Regla aprobada: "Si el actor no tiene relación autorizada con la Conexión,
+// la Conexión no existe para ese actor." Se expresa reutilizando el MISMO
+// motor de permisos ya verificado para Procesos (autorizacionVigentePara) —
+// una Conexión es visible/operable para un actor si, y solo si, ese actor
+// tiene una Autorización vigente sobre el Proceso al que esa Conexión
+// pertenece. Nunca "if(actor.id==='fam')" como regla artificial.
+function actorPuedeVerConexion(actorId, conexion){
+  if(!conexion || !conexion.procesoId) return false;
+  return autorizacionVigentePara(actorId, "Proceso "+conexion.procesoId);
+}
+function conexionesVisiblesPara(actorId){
+  return DATA.conexiones.filter(c=>actorPuedeVerConexion(actorId, c));
+}
+
+// ---------- ESTADO DE APLICACIÓN ----------
+const STATE = {
+  autenticado:false,
+  espacio:null, // "fam" | "esc"
+  actor:"fam",  // id de ACTORES — quién está "actuando" en este momento (herramienta exclusiva del prototipo)
+  actorElegidoManualmente:false, // H4 (Fase 8.1): distingue "actor asignado por defecto" de "actor elegido explícitamente por la persona"
+  modoDemo:false,
+  screen:"acceso",
+  params:{},
+  history:[],
+  trace:[], // registro de trazabilidad simulada, global (con categoría para Auditoría-Familia)
+  sesion:{ activa:false, inicioSesion:null, reautenticada:false },
+};
+
+function pushTrace(msg, cat){
+  STATE.trace.unshift({t:nowStamp(), msg, cat:cat||"general"});
+  if(STATE.trace.length>60) STATE.trace.pop();
+}
+
+function goTo(screen, params){
+  params = params || {};
+  STATE.history.push({screen:STATE.screen, params:STATE.params});
+  STATE.screen = screen;
+  STATE.params = params;
+  render();
+  document.getElementById("content").focus();
+}
+function goBack(){
+  const prev = STATE.history.pop();
+  if(prev){ STATE.screen=prev.screen; STATE.params=prev.params; render(); }
+  else { goTo("mis-procesos"); }
+}
+
+// ---------- toasts ----------
+function toast(msg){
+  const region = document.getElementById("toast-region");
+  const el = document.createElement("div");
+  el.className = "toast"; el.textContent = msg; el.setAttribute("role","status");
+  region.appendChild(el);
+  setTimeout(()=>{ el.style.transition="opacity .3s"; el.style.opacity="0"; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+// ---------- nota de presencia / ternura ----------
+// Principio de diseño (no decoración): un recordatorio breve, opcional y descartable,
+// que invita a mirar la situación, el contexto y a la persona antes de registrar sobre ella.
+// Reglas que esta función garantiza por construcción:
+//  - No genera ningún dato ni se guarda en ningún lado (no toca STATE ni DATA).
+//  - No se registra en trazabilidad (nunca llama a pushTrace).
+//  - No aparece en exportaciones (no forma parte de ningún objeto exportable).
+//  - Es descartable con un solo toque, sin bloquear ninguna acción.
+function notaTernura(texto){
+  return `<div class="nota-ternura"><span class="txt">${texto}</span><button class="cerrar" type="button" aria-label="Ocultar este recordatorio" onclick="this.closest('.nota-ternura').remove()">×</button></div>`;
+}
+
+// ---------- modal ----------
+function openModal(html, onOpen){
+  const overlay = document.getElementById("modal-overlay");
+  overlay.innerHTML = '<div class="modal" role="dialog" aria-modal="true">'+html+'</div>';
+  overlay.classList.add("open");
+  overlay.onclick = (e)=>{ if(e.target===overlay) closeModal(); };
+  document.addEventListener("keydown", modalEscHandler);
+  // H2 (Fase 8.1): el foco inicial debe caer en el primer campo REAL del formulario, no en el
+  // botón de cerrar de una nota de presencia (.nota-ternura) que pueda anteceder a esos campos.
+  // La nota y su botón de cierre se conservan exactamente igual, y siguen siendo alcanzables
+  // con Tab/Shift+Tab como cualquier otro control del modal — solo dejan de ser el foco inicial.
+  const candidatos = overlay.querySelectorAll("button, input, textarea, select");
+  const focusable = Array.from(candidatos).find(el => !el.closest(".nota-ternura"));
+  if(focusable) focusable.focus();
+  if(onOpen) onOpen();
+}
+function modalEscHandler(e){ if(e.key==="Escape") closeModal(); }
+function closeModal(){
+  document.getElementById("modal-overlay").classList.remove("open");
+  document.getElementById("modal-overlay").innerHTML="";
+  document.removeEventListener("keydown", modalEscHandler);
+}
+function confirmModal(opts){
+  // opts: {title, body, warn, confirmLabel, danger, onConfirm}
+  openModal(`
+    <h2>${opts.title}</h2>
+    <p class="muted">${opts.body}</p>
+    ${opts.warn?`<div class="warn-box">${opts.warn}</div>`:""}
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn ${opts.danger?'btn-danger':'btn-primary'}" id="modal-confirm-btn">${opts.confirmLabel||"Confirmar"}</button>
+    </div>
+  `, ()=>{
+    document.getElementById("modal-confirm-btn").onclick = ()=>{ closeModal(); opts.onConfirm(); };
+    document.getElementById("modal-confirm-btn").blur();
+    document.querySelector(".modal .btn-secondary").focus();
+  });
+}
+
+// ---------- shell: sidebar + topbar ----------
+function currentProceso(){ return DATA.procesos.find(p=>p.id===STATE.params.id); }
+
+function renderSidebar(){
+  const actor = actorInfo(STATE.actor);
+  const items = [
+    {group:"Trabajo"},
+    {screen:"mis-procesos", label:"Inicio / Mis Procesos", ic:"🗂️"},
+    {screen:"busqueda", label:"Búsqueda Contextual", ic:"🔎"},
+    {screen:"puente", label:"Puente Familia-Escuela", ic:"🌉"},
+    {screen:"autorizaciones", label:"Autorizaciones", ic:"🔑"},
+  ];
+  if(actor.id==="fam"){
+    // H3 (Fase 8.1): la condición de visibilidad ahora coincide exactamente con la condición
+    // real de acceso de screenAuditoria() (actor.id==="fam") — antes usaba actor.tipo==="Familia",
+    // que también incluía a la Colaboradora temporal, a quien la pantalla igualmente denegaba el acceso.
+    items.push({screen:"auditoria", label:"Auditoría y Trazabilidad", ic:"📜"});
+  }
+  if(actor.id==="docA" || actor.id==="docB"){
+    items.push({screen:"institucional", label:"Panel Institucional", ic:"🏫"});
+  }
+  items.push(
+    {group:"Cuenta"},
+    {screen:"notificaciones", label:"Notificaciones", ic:"🔔"},
+    {screen:"config-notif", label:"Configuración de Notificaciones", ic:"⚙️"},
+    {screen:"sesion", label:"Identidad y Sesión", ic:"👤"},
+  );
+  let html = `<div class="brand">Conociéndonos</div>`;
+  items.forEach(it=>{
+    if(it.group){ html+=`<div class="navgroup-label">${it.group}</div>`; return; }
+    const active = STATE.screen===it.screen ? "active":"";
+    html += `<button class="navlink ${active}" onclick="goTo('${it.screen}')"><span class="ic">${it.ic}</span>${it.label}</button>`;
+  });
+  document.getElementById("sidebar").innerHTML = html;
+}
+
+function renderTopbar(){
+  const unread = DATA.notificaciones.filter(n=>!n.leida).length;
+  const actor = actorInfo(STATE.actor);
+  const initials = actor.nombre.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase();
+  // H7 (Fase 8.2-B): antes este rótulo empezaba con actor.tipo ("Familia"), idéntico para el
+  // Administrador familiar y para la Colaboradora temporal — solo se distinguían por el nombre
+  // y el rol, en texto más pequeño. Ahora el rol específico (rolLabel), que ya existe en el
+  // sistema y ya diferencia a ambos actores sin ambigüedad, encabeza el rótulo; el espacio
+  // (Familia/Escuela) pasa a ser información secundaria entre paréntesis. No cambia ningún
+  // permiso, rol, autorización ni la lógica del Puente — es únicamente identificación visual.
+  let ctxHtml = `<div class="ctx"><b>${actor.rolLabel}</b> — ${actor.nombre} <span class="small muted">(${actor.tipo})</span> ·
+    <a href="#" onclick="event.preventDefault(); goTo('seleccion-contexto')">cambiar espacio</a> ·
+    <a href="#" onclick="event.preventDefault(); abrirSelectorActor()" style="color:#7A5A1B; font-weight:600;" title="Herramienta exclusiva del prototipo">🎭 cambiar actor (solo prototipo)</a>
+  </div>`;
+  document.getElementById("topbar").innerHTML = `
+    ${ctxHtml}
+    <div id="topbar-right">
+      <button class="iconbtn" title="Notificaciones" onclick="goTo('notificaciones')">🔔${unread?`<span class="badge-count">${unread}</span>`:""}</button>
+      <button id="account-chip" onclick="goTo('sesion')" title="${actor.rolLabel}"><span class="avatar">${initials}</span><span class="small">${actor.nombre}</span></button>
+    </div>
+  `;
+}
+
+function breadcrumb(items){
+  // items: [{label, screen, params} ...] last one is current
+  let html = '<div class="breadcrumb">';
+  items.forEach((it,i)=>{
+    if(i>0) html += " / ";
+    if(i===items.length-1) html += `<span class="cur">${it.label}</span>`;
+    else html += `<a href="#" onclick='event.preventDefault(); goTo("${it.screen}"${it.params?`, ${JSON.stringify(it.params)}`:""})'>${it.label}</a>`;
+  });
+  html += "</div>";
+  return html;
+}
+
+// ---------- MAIN RENDER DISPATCH ----------
+function render(){
+  document.getElementById("demo-banner").style.display = STATE.modoDemo ? "flex" : "none";
+  document.getElementById("demo-banner").style.justifyContent = "center";
+  document.getElementById("demo-banner").style.alignItems = "center";
+  if(!STATE.autenticado){
+    document.getElementById("sidebar").innerHTML="";
+    document.getElementById("topbar").innerHTML="";
+    document.getElementById("content").innerHTML = screenAcceso();
+    return;
+  }
+  if(STATE.screen==="seleccion-contexto"){
+    document.getElementById("sidebar").innerHTML="";
+    document.getElementById("topbar").innerHTML="";
+    document.getElementById("content").innerHTML = screenSeleccionContexto();
+    return;
+  }
+  renderSidebar();
+  renderTopbar();
+  let html = "";
+  switch(STATE.screen){
+    case "mis-procesos": html = screenMisProcesos(); break;
+    case "proceso": html = screenDetalleProceso(); break;
+    case "puente": html = screenPuente(); break;
+    case "autorizaciones": html = screenAutorizaciones(); break;
+    case "notificaciones": html = screenNotificaciones(); break;
+    case "sesion": html = screenSesion(); break;
+    case "busqueda": html = screenBusqueda(); break;
+    case "institucional": html = screenPanelInstitucional(); break;
+    case "auditoria": html = screenAuditoria(); break;
+    case "config-notif": html = screenConfigNotificaciones(); break;
+    default: html = screenMisProcesos();
+  }
+  document.getElementById("content").innerHTML = html;
+  // Hook de carga curricular asíncrona (Fase 8.3): la pestaña "curricular" se renderiza primero
+  // con un esqueleto síncrono (tabCurricular) y aquí, después de insertarse en el DOM, se dispara
+  // la carga real desde CurriculumService — nunca bloquea el render() general de la aplicación.
+  if(STATE.screen==="proceso" && (STATE.params.tab||"situacion")==="curricular"){
+    const p = currentProceso();
+    if(p) cargarPanelCurricular(p.id);
+  }
+}
+
+// ============================================================
+// PANTALLA 1 — ACCESO / AUTENTICACIÓN
+// ============================================================
+function screenAcceso(){
+  return `
+  <div style="min-height:calc(100vh - 28px); display:flex; align-items:center; justify-content:center; padding:20px;">
+    <div class="card" style="max-width:380px; width:100%;">
+      <h1 style="text-align:center; color:var(--azul-oscuro);">Conociéndonos</h1>
+      <p class="small" style="text-align:center; margin-bottom:20px;">Acompañamiento situado, familia y escuela</p>
+      <div class="field">
+        <label for="in-correo">Correo electrónico</label>
+        <input type="text" id="in-correo" placeholder="tucorreo@ejemplo.org" value="familia.demo@ejemplo-ficticio.org">
+      </div>
+      <div class="field">
+        <label for="in-pass">Contraseña</label>
+        <input type="text" id="in-pass" placeholder="••••••••" value="demo-ficticio">
+      </div>
+      <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="doLogin()">Iniciar sesión</button>
+      <p class="small" style="text-align:center; margin-top:16px;">
+        <a href="#" onclick="event.preventDefault(); entrarModoDemo()" style="color:#6A4E97; font-weight:600;">Entrar al Modo Demostración</a>
+      </p>
+      <hr class="divider">
+      <p class="small">Cuentas institucionales reconocidas: <b>@aefcm.gob.mx</b> y <b>@docente.aefcm.gob.mx</b>. El dominio, por sí solo, no concede acceso a contenido pedagógico.</p>
+    </div>
+  </div>`;
+}
+function doLogin(){
+  const correo = document.getElementById("in-correo").value;
+  pushTrace(`Verificación de acceso simulada para ${correo}.`, "acceso");
+  STATE.autenticado = true;
+  STATE.sesion.activa = true;
+  STATE.sesion.inicioSesion = nowStamp();
+  toast("Sesión iniciada.");
+  STATE.screen = "seleccion-contexto";
+  render();
+}
+
+// ============================================================
+// PANTALLA 2 — SELECCIÓN DE CONTEXTO DE TRABAJO
+// ============================================================
+function screenSeleccionContexto(){
+  return `
+  <div style="min-height:calc(100vh - 28px); display:flex; align-items:center; justify-content:center; padding:20px;">
+    <div style="max-width:640px; width:100%;">
+      <h1 style="text-align:center;">¿Con qué espacio quieres continuar?</h1>
+      <p class="small" style="text-align:center; margin-bottom:20px;">Cada espacio muestra únicamente su propio contenido — nunca se combinan.</p>
+      <div style="display:flex; gap:16px; flex-wrap:wrap; justify-content:center;">
+        ${DATA.espacios.map(e=>`
+          <div class="card clickable" style="width:260px;" tabindex="0" role="button"
+               onclick="chooseEspacio('${e.id}')" onkeydown="if(event.key==='Enter')chooseEspacio('${e.id}')">
+            <span class="chip ${e.id==='fam'?'chip-familia':'chip-escuela'}">${e.tipo}</span>
+            <p style="margin-top:10px;">${e.etiqueta}</p>
+          </div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+function chooseEspacio(id){
+  // H4 (Fase 8.1): antes, esta función SIEMPRE reiniciaba STATE.actor al valor por defecto del
+  // espacio elegido, sin importar si la persona ya había elegido un actor manualmente con
+  // "cambiar actor". Ahora: si el actor actual sigue siendo válido para el nuevo espacio, se
+  // CONSERVA; si no lo es, se reinicia — pero solo se avisa de forma visible cuando existía una
+  // elección manual previa que se está sustituyendo (nunca un cambio de identidad silencioso).
+  STATE.espacio = id;
+  const actorActual = actorInfo(STATE.actor);
+  const actorSigueValido = (id==="fam" && actorActual.tipo==="Familia") || (id==="esc" && actorActual.tipo==="Escuela");
+  if(actorSigueValido){
+    pushTrace(`Contexto de trabajo activo: ${id==='fam'?'Familia':'Escuela'}. Actor conservado: ${actorActual.nombre}.`);
+  } else {
+    const nombreAnterior = actorActual.nombre;
+    const huboEleccionManual = STATE.actorElegidoManualmente;
+    STATE.actor = id==="fam" ? "fam" : "docA";
+    STATE.actorElegidoManualmente = false;
+    if(huboEleccionManual){
+      pushTrace(`Cambio de espacio: el actor elegido manualmente ("${nombreAnterior}") no pertenece al espacio ${id==='fam'?'Familia':'Escuela'}. Actor reiniciado a ${actorInfo(STATE.actor).nombre}.`, "acceso");
+      toast(`"${nombreAnterior}" no pertenece a este espacio. Actor reiniciado a ${actorInfo(STATE.actor).nombre}.`);
+    } else {
+      pushTrace(`Contexto de trabajo activo: ${id==='fam'?'Familia':'Escuela'}. Actor: ${actorInfo(STATE.actor).nombre}.`);
+    }
+  }
+  goTo("mis-procesos");
+}
+
+// ============================================================
+// SELECTOR "ACTOR DE DEMOSTRACIÓN" — herramienta exclusiva del prototipo
+// ============================================================
+function abrirSelectorActor(){
+  openModal(`
+    <h2>Cambiar actor</h2>
+    <div class="banner banner-warn" style="font-weight:700;">CAMBIO DE ACTOR — SOLO PROTOTIPO. Esta herramienta no existe en el sistema productivo; permite demostrar, dentro de esta demostración, cómo se comporta la interfaz con permisos distintos.</div>
+    ${ACTORES.map(a=>`
+      <div class="card clickable" style="padding:10px 14px; ${STATE.actor===a.id?'border-color:var(--azul);':''}" onclick="elegirActor('${a.id}')">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <b>${a.nombre}</b>
+          <span class="chip ${a.tipo==='Familia'?'chip-familia':'chip-escuela'}">${a.tipo}</span>
+        </div>
+        <p class="small" style="margin:2px 0 0;">${a.rolLabel} · ${a.correo}</p>
+        <p class="small muted" style="margin:2px 0 0;">${a.desc}</p>
+      </div>
+    `).join("")}
+    <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Cerrar</button></div>
+  `);
+}
+function elegirActor(id){
+  STATE.actor = id;
+  STATE.actorElegidoManualmente = true; // H4: marca que esta identidad fue elegida a propósito, no asignada por defecto
+  const a = actorInfo(id);
+  STATE.espacio = a.tipo==="Familia" ? "fam" : "esc";
+  pushTrace(`Actor de demostración cambiado a: ${a.nombre} (${a.rolLabel}).`, "acceso");
+  closeModal();
+  toast(`Actor activo: ${a.nombre}.`);
+  goTo("mis-procesos");
+}
+
+// ============================================================
+// PANTALLA 3 — INICIO / MIS PROCESOS
+// ============================================================
+function screenMisProcesos(){
+  const f = STATE.params.filtro || "todos";
+  const actor = actorInfo(STATE.actor);
+  let procesos = DATA.procesos.slice();
+  if(actor.id!=="fam"){
+    // Del lado Escuela/Colaborador, solo se listan Procesos con una Autorización VIGENTE para ESTE actor específico —
+    // nunca todos los Procesos por defecto (Fase 5, Pantalla 3; Fase 6, Principio 2; Punto de Auditoría 22).
+    procesos = procesos.filter(p=>autorizacionVigentePara(actor.id, "Proceso "+p.id));
+  }
+  if(f==="activo") procesos = procesos.filter(p=>p.estado==="activo");
+  if(f==="cerrado") procesos = procesos.filter(p=>p.estado==="cerrado");
+
+  const cards = procesos.map(p=>`
+    <div class="card clickable" tabindex="0" role="button"
+         onclick="goTo('proceso',{id:'${p.id}', tab:'situacion'})"
+         onkeydown="if(event.key==='Enter')goTo('proceso',{id:'${p.id}', tab:'situacion'})">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+        <h3 style="margin-bottom:4px;">${p.situacion}</h3>
+        <span class="chip ${p.estado==='activo'?'chip-activo':'chip-cerrado'}">${p.estado==='activo'?'Activo':'Cerrado'}</span>
+      </div>
+      <p class="small">${p.espacio} · Creado ${fmt(p.creado)}${p.proximaRevision?` · Próxima revisión ${fmt(p.proximaRevision)}`:""}</p>
+    </div>
+  `).join("") || `<div class="empty-state">${actor.id!=="fam" ? "No tienes una Autorización vigente sobre ningún Proceso todavía." : "No hay Procesos con este filtro todavía."}</div>`;
+
+  return `
+    <h1>Mis Procesos</h1>
+    <p class="muted small" style="margin-bottom:16px;">Lista de Procesos a los que tienes acceso vigente. No es posible ordenar ni buscar por nombre de Persona acompañada.</p>
+    ${actor.id!=="fam" ? `<div class="banner banner-info">Como ${actor.rolLabel.toLowerCase()}, solo ves los Procesos donde <b>tú</b> tienes una Autorización vigente — nunca todos los Procesos de la Familia.</div>` : ""}
+    <div class="btn-row" style="margin-bottom:16px;">
+      <button class="tab ${f==='todos'?'active':''}" onclick="goTo('mis-procesos',{filtro:'todos'})">Todos</button>
+      <button class="tab ${f==='activo'?'active':''}" onclick="goTo('mis-procesos',{filtro:'activo'})">Activos</button>
+      <button class="tab ${f==='cerrado'?'active':''}" onclick="goTo('mis-procesos',{filtro:'cerrado'})">Cerrados</button>
+      <span style="flex:1"></span>
+      ${(actor.id==="fam"||actor.id==="docA") ? `<button class="btn btn-primary" onclick="abrirCrearProceso()">+ Crear Proceso nuevo</button>` : ""}
+    </div>
+    ${cards}
+    <div class="card" style="margin-top:20px; border-style:dashed;">
+      <b class="small" style="text-transform:uppercase; color:#7A5A1B;">Modo prueba — solo prototipo</b>
+      <p class="small muted">Intentar abrir un Proceso directamente, sin pasar por esta lista, para comprobar qué ocurre si no tienes permiso.</p>
+      <div class="btn-row">
+        ${DATA.procesos.map(p=>`<button class="btn btn-secondary btn-sm" onclick="goTo('proceso',{id:'${p.id}', tab:'situacion'})">Intentar abrir ${p.id}</button>`).join("")}
+      </div>
+    </div>
+
+  `;
+}
+
+function abrirCrearProceso(){
+  openModal(`
+    <h2>Crear Proceso</h2>
+    ${notaTernura("Este Proceso empieza con una persona, no con un problema.")}
+    <p class="small muted">Los cuatro elementos son obligatorios. Si falta alguno, el Proceso no puede crearse.</p>
+    <div class="field" id="f-situacion">
+      <label>Situación concreta <span class="req">*</span></label>
+      <textarea id="in-situacion" placeholder="¿Qué está ocurriendo, en concreto?"></textarea>
+      <div class="errtext">Falta describir la situación antes de guardar.</div>
+    </div>
+    <div class="field" id="f-finalidad">
+      <label>Finalidad <span class="req">*</span></label>
+      <textarea id="in-finalidad" placeholder="¿Cuál es el propósito de este acompañamiento?"></textarea>
+      <div class="help">Si resulta muy general, se mostrará una señal para concretarla — no bloquea la creación.</div>
+      <div class="errtext">Falta la finalidad.</div>
+    </div>
+    <div class="field" id="f-pregunta">
+      <label>Pregunta de acompañamiento <span class="req">*</span></label>
+      <textarea id="in-pregunta" placeholder="¿Qué pregunta específica se busca explorar?"></textarea>
+      <div class="errtext">Falta la pregunta de acompañamiento.</div>
+    </div>
+    <div class="field" id="f-contexto">
+      <label>Contexto <span class="req">*</span></label>
+      <textarea id="in-contexto" placeholder="¿Dónde o en qué circunstancia ocurre?"></textarea>
+      <div class="errtext">Falta el contexto.</div>
+    </div>
+    <div class="field">
+      <label>Fecha de próxima revisión</label>
+      <input type="date" id="in-revision" value="${addDays(todayISO(),90)}">
+      <div class="help">Propuesta automática: 3 meses desde hoy.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarProceso()">Crear Proceso</button>
+    </div>
+  `);
+}
+function guardarProceso(){
+  const campos = [["situacion","in-situacion"],["finalidad","in-finalidad"],["pregunta","in-pregunta"],["contexto","in-contexto"]];
+  let ok = true;
+  campos.forEach(([key, id])=>{
+    const val = document.getElementById(id).value.trim();
+    const field = document.getElementById("f-"+key);
+    if(!val){ field.classList.add("err"); ok=false; } else { field.classList.remove("err"); }
+  });
+  if(!ok){ toast("Falta completar campos obligatorios."); return; }
+
+  const finalidad = document.getElementById("in-finalidad").value.trim();
+  const generalidad = finalidad.split(" ").length < 5;
+
+  const id = "P" + (DATA.procesos.length + 1);
+  const nuevo = {
+    id, estado:"activo", espacio: STATE.espacio==="esc"?"Escuela":"Familia",
+    situacion: document.getElementById("in-situacion").value.trim(),
+    finalidad, pregunta: document.getElementById("in-pregunta").value.trim(),
+    contexto: document.getElementById("in-contexto").value.trim(),
+    creado: todayISO(), proximaRevision: document.getElementById("in-revision").value, ampliaciones:0,
+    refPersona:"Proceso vinculado a una Relación (referencia ficticia)"
+  };
+  DATA.procesos.unshift(nuevo);
+  DATA.observaciones[id] = []; DATA.estrategias[id] = []; DATA.aprendizajes[id] = []; DATA.acuerdos[id]=[];
+  pushTrace(`Proceso ${id} creado en estado "activo".`);
+  closeModal();
+  toast("Proceso creado.");
+  if(generalidad){
+    setTimeout(()=>toast("Aviso: esta finalidad podría concretarse más. Puedes continuar así o precisarla."), 400);
+  }
+  goTo("proceso", {id, tab:"situacion"});
+}
+
+// ============================================================
+// PANTALLA 5 — DETALLE DE PROCESO (+ pestañas 6,7,8,9,10,13,17)
+// ============================================================
+function screenDetalleProceso(){
+  const p = currentProceso();
+  if(!p) return `<div class="empty-state">Este Proceso ya no está disponible.</div>`;
+
+  const actor = actorInfo(STATE.actor);
+  if(!autorizacionVigentePara(actor.id, "Proceso "+p.id)){
+    // El contenido del Proceso NUNCA se construye para un actor sin permiso vigente — no solo se oculta visualmente.
+    const rel = autorizacionRelevantePara(actor.id, "Proceso "+p.id);
+    let motivo = "Nunca has tenido una Autorización sobre este Proceso.";
+    if(rel && rel.estado==="revocada") motivo = `Tuviste una Autorización sobre este Proceso, pero fue revocada el ${fmt(rel.revocadaEl)}.`;
+    else if(rel && rel.estado==="vigencia_perdida") motivo = `Tu Autorización perdió vigencia (${rel.motivoPerdida}) el ${fmt(rel.fechaPerdida)}.`;
+    else if(rel && vigenciaInfo(rel).cls==="vencida") motivo = `Tuviste una Autorización sobre este Proceso, pero venció el ${fmt(addDays(rel.inicio, rel.vigenciaDias))}.`;
+    pushTrace(`Acceso denegado: ${actor.nombre} (${actor.rolLabel}) intentó abrir el Proceso ${p.id} sin Autorización vigente. ${motivo}`, "acceso");
+    return `
+      ${breadcrumb([{label:"Mis Procesos", screen:"mis-procesos"},{label:"Acceso denegado"}])}
+      <div class="card" style="border-color:var(--rojo);">
+        <span class="chip chip-vencida">Acceso denegado</span>
+        <h1 style="margin-top:10px;">No tienes permiso para ver o modificar esto</h1>
+        <p>${motivo}</p>
+        <p class="small muted">El contenido de este Proceso no se muestra hasta comprobar una Autorización vigente — el permiso se comprueba al ejecutar la acción, no solo al mostrar el botón. Este intento quedó registrado.</p>
+        <div class="btn-row">
+          <button class="btn btn-secondary btn-sm" onclick="goTo('mis-procesos')">Volver a Mis Procesos</button>
+          ${actor.id==="fam" ? "" : `<button class="btn btn-secondary btn-sm" onclick="elegirActor('fam')" title="Herramienta exclusiva del prototipo">🎭 Cambiar a Familia (solo prototipo) y otorgar una Autorización</button>`}
+        </div>
+      </div>
+    `;
+  }
+
+  const tab = STATE.params.tab || "situacion";
+  const tabs = [
+    ["situacion","Situación"], ["observaciones","Observaciones"], ["curricular","Referente curricular"],
+    ["estrategias","Estrategias"], ["aprendizajes","Aprendizajes"], ["acuerdos","Acuerdos"], ["visualizaciones","Visualizaciones"]
+  ];
+
+  let bodyHtml = "";
+  if(tab==="situacion") bodyHtml = tabSituacion(p);
+  else if(tab==="observaciones") bodyHtml = tabObservaciones(p);
+  else if(tab==="curricular") bodyHtml = tabCurricular(p);
+  else if(tab==="estrategias") bodyHtml = tabEstrategias(p);
+  else if(tab==="aprendizajes") bodyHtml = tabAprendizajes(p);
+  else if(tab==="acuerdos") bodyHtml = tabAcuerdos(p);
+  else if(tab==="visualizaciones") bodyHtml = tabVisualizaciones(p);
+
+  return `
+    ${breadcrumb([{label:"Mis Procesos", screen:"mis-procesos"},{label:p.situacion.slice(0,40)+(p.situacion.length>40?"…":"")}])}
+    <div class="card" style="margin-bottom:18px;">
+      <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
+        <div>
+          <h1>${p.situacion}</h1>
+          <p class="small">${p.refPersona}</p>
+        </div>
+        <span class="chip ${p.estado==='activo'?'chip-activo':p.estado==='cerrado'?'chip-cerrado':'chip-pendiente'}">${p.estado==='activo'?'Activo':p.estado==='cerrado'?'Cerrado':'Revisión pendiente'}</span>
+      </div>
+      ${p.estado==='activo'&&p.proximaRevision?`<p class="small">Próxima revisión: ${fmt(p.proximaRevision)}</p>`:""}
+      ${p.estado==='cerrado'?`<div class="banner banner-neutral">Este Proceso está cerrado. Se conserva como información histórica; no admite nuevos registros.</div>`:""}
+      <div class="btn-row">
+        ${p.estado==='activo'?`<button class="btn btn-secondary btn-sm" onclick="abrirAmpliarProceso('${p.id}')">Ampliar Proceso</button>`:""}
+        ${p.estado==='activo'?`<button class="btn btn-secondary btn-sm" onclick="cerrarProceso('${p.id}')">Cerrar Proceso</button>`:""}
+        <button class="btn btn-secondary btn-sm" onclick="abrirExportar('proceso','${p.id}')">Exportar</button>
+      </div>
+    </div>
+    <div class="tabs">
+      ${tabs.map(([k,label])=>`<button class="tab ${tab===k?'active':''}" onclick="goTo('proceso',{id:'${p.id}', tab:'${k}'})">${label}</button>`).join("")}
+    </div>
+    ${bodyHtml}
+  `;
+}
+
+function abrirAmpliarProceso(pid){
+  openModal(`
+    <h2>Ampliar este Proceso</h2>
+    <p class="small muted">Se vincula una nueva Situación complementaria. La Situación fundacional no se modifica.</p>
+    <div class="field"><label>Descripción <span class="req">*</span></label><textarea id="in-amp-desc"></textarea></div>
+    <div class="field"><label>Fecha</label><input type="date" id="in-amp-fecha" value="${todayISO()}"></div>
+    <div class="field"><label>Contexto <span class="req">*</span></label><textarea id="in-amp-ctx"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAmpliacion('${pid}')">Vincular Situación</button>
+    </div>
+  `);
+}
+function guardarAmpliacion(pid){
+  const desc = document.getElementById("in-amp-desc").value.trim();
+  const ctx = document.getElementById("in-amp-ctx").value.trim();
+  if(!desc || !ctx){ toast("La descripción y el contexto son obligatorios."); return; }
+  DATA.situacionesAmpliacion[pid] = DATA.situacionesAmpliacion[pid] || [];
+  DATA.situacionesAmpliacion[pid].push({fecha:document.getElementById("in-amp-fecha").value, descripcion:desc, contexto:ctx});
+  const p = DATA.procesos.find(x=>x.id===pid); p.ampliaciones++;
+  pushTrace(`Situación de ampliación vinculada al Proceso ${pid}.`);
+  closeModal(); toast("Situación vinculada.");
+  render();
+}
+function cerrarProceso(pid){
+  confirmModal({
+    title:"Cerrar este Proceso",
+    body:"El Proceso pasará a estado \"cerrado\". El contenido no se elimina; queda conservado como información histórica.",
+    confirmLabel:"Cerrar Proceso",
+    onConfirm: ()=>{
+      const p = DATA.procesos.find(x=>x.id===pid); p.estado="cerrado"; p.cerrado = todayISO(); p.proximaRevision=null;
+      pushTrace(`Proceso ${pid} cerrado.`);
+      toast("Proceso cerrado. El contenido se conserva como información histórica.");
+      render();
+    }
+  });
+}
+
+// ---- Tab: Situación ----
+function tabSituacion(p){
+  const amps = DATA.situacionesAmpliacion[p.id] || [];
+  return `
+    <div class="card">
+      <span class="small" style="text-transform:uppercase; letter-spacing:.04em; color:var(--gris-500);">Situación fundacional · no editable</span>
+      <p>${p.situacion}</p>
+      <div class="dl">
+        <dt>Fecha</dt><dd>${fmt(p.creado)}</dd>
+        <dt>Contexto</dt><dd>${p.contexto}</dd>
+        <dt>Finalidad</dt><dd>${p.finalidad}</dd>
+        <dt>Pregunta</dt><dd>${p.pregunta}</dd>
+      </div>
+    </div>
+    ${amps.map(a=>`
+      <div class="card dim">
+        <span class="small" style="text-transform:uppercase; letter-spacing:.04em;">Ampliación · ${fmt(a.fecha)}</span>
+        <p>${a.descripcion}</p>
+        <p class="small">Contexto: ${a.contexto}</p>
+      </div>`).join("") || `<p class="muted small">No hay Situaciones de ampliación todavía.</p>`}
+  `;
+}
+
+// ---- Tab: Observaciones ----
+function tabObservaciones(p){
+  const obs = DATA.observaciones[p.id] || [];
+  const grupos = {}; obs.forEach(o=>{ (grupos["Situación fundacional"]=grupos["Situación fundacional"]||[]).push(o); });
+  const puedeRegistrar = p.estado==="activo";
+  const historialAbierto = STATE.params.historialAbierto;
+  return `
+    <div class="btn-row" style="margin-bottom:12px;">
+      ${puedeRegistrar
+        ? `<button class="btn btn-primary btn-sm" onclick="abrirRegistrarObservacion('${p.id}')">Registrar Observación</button>`
+        : `<span class="small muted">Este Proceso no admite nuevos registros (${p.estado}).</span>`}
+    </div>
+    ${Object.entries(grupos).map(([g,items])=>`
+      <div class="section-label">${g}</div>
+      ${items.map(o=>`
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; gap:8px;">
+            <span class="chip ${o.perspectiva==='Familia'?'chip-familia':'chip-escuela'}">${o.perspectiva}</span>
+            <span class="small">${fmt(o.fecha)}</span>
+          </div>
+          <p style="margin-top:8px;">${o.descripcion}</p>
+          ${o.voz ? `<div class="nota-ternura" style="margin-top:8px;"><span class="txt">Voz de la persona: "${o.voz}"</span></div>` : ""}
+          <div class="btn-row">
+            <button class="btn btn-text btn-sm" onclick="abrirCompartir('Observación','${o.id}')">Compartir</button>
+            <button class="btn btn-text btn-sm" onclick="abrirCorregirObservacion('${p.id}','${o.id}')">Corregir</button>
+            <button class="btn btn-text btn-sm" onclick="goTo('proceso',{id:'${p.id}', tab:'observaciones', historialAbierto:'${historialAbierto===o.id?'':o.id}'})">${historialAbierto===o.id?'Ocultar historial':'Ver historial'}</button>
+          </div>
+          ${historialAbierto===o.id ? panelHistorial(o.id) : ""}
+        </div>`).join("")}
+    `).join("") || `<div class="empty-state">Aún no hay Observaciones en este Proceso.</div>`}
+  `;
+}
+function panelHistorial(entidadId){
+  const hist = DATA_HISTORIAL[entidadId] || [];
+  return `
+    <div style="border-top:1px solid var(--gris-100); margin-top:10px; padding-top:10px;">
+      <div class="section-label">Historial de esta entidad</div>
+      ${hist.length===0 ? `<p class="small muted">Sin correcciones registradas. La versión actual es la original.</p>` : hist.map((v,i)=>`
+        <div class="small" style="margin-bottom:8px; padding-bottom:8px; ${i<hist.length-1?'border-bottom:1px dashed var(--gris-300);':''}">
+          <b>${fmt(v.fecha)}</b> — ${v.accion} — <span class="muted">${v.actor}</span>
+          <p style="margin:4px 0;">${v.contenido}</p>
+          ${i<hist.length-1 ? `<button class="btn btn-text btn-sm" onclick="recuperarVersion('${entidadId}', ${i})">Recuperar esta versión</button>` : `<span class="chip chip-activo">Versión vigente</span>`}
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+function abrirCorregirObservacion(pid, oid){
+  const o = (DATA.observaciones[pid]||[]).find(x=>x.id===oid);
+  openModal(`
+    <h2>Corregir Observación</h2>
+    <p class="small muted">La corrección queda registrada con trazabilidad; la versión anterior no se borra, queda disponible en el historial.</p>
+    <div class="field"><label>Descripción corregida <span class="req">*</span></label><textarea id="in-corr-obs">${o.descripcion}</textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarCorreccion('${pid}','${oid}')">Guardar corrección</button>
+    </div>
+  `);
+}
+function guardarCorreccion(pid, oid){
+  const nuevo = document.getElementById("in-corr-obs").value.trim();
+  if(!nuevo){ toast("La descripción no puede quedar vacía."); return; }
+  const o = (DATA.observaciones[pid]||[]).find(x=>x.id===oid);
+  DATA_HISTORIAL[oid] = DATA_HISTORIAL[oid] || [{fecha:o.fecha, actor:"(registro original)", accion:"Registro original", contenido:o.descripcion}];
+  o.descripcion = nuevo;
+  DATA_HISTORIAL[oid].push({fecha:todayISO(), actor:actorInfo(STATE.actor).nombre, accion:"Corrección de error de captura", contenido:nuevo});
+  pushTrace(`Observación ${oid} corregida. Versión anterior conservada en el historial (no se sobrescribió silenciosamente).`, "modificacion");
+  closeModal(); toast("Observación corregida.");
+  goTo("proceso", {id:pid, tab:"observaciones", historialAbierto:oid});
+}
+function recuperarVersion(entidadId, idx){
+  const hist = DATA_HISTORIAL[entidadId];
+  const version = hist[idx];
+  // Recuperar NO sobrescribe silenciosamente: se agrega una nueva versión "recuperada", el historial anterior se conserva íntegro
+  hist.push({fecha:todayISO(), actor:actorInfo(STATE.actor).nombre, accion:`Versión recuperada (de la del ${fmt(version.fecha)})`, contenido:version.contenido});
+  for(const pid in DATA.observaciones){
+    const o = DATA.observaciones[pid].find(x=>x.id===entidadId);
+    if(o){ o.descripcion = version.contenido; pushTrace(`Se recuperó una versión anterior de ${entidadId}, preservando la trazabilidad completa.`, "modificacion"); toast("Versión recuperada."); render(); return; }
+  }
+}
+
+function abrirRegistrarObservacion(pid){
+  openModal(`
+    <h2>Registrar Observación</h2>
+    ${notaTernura("¿Qué le está pasando a esta persona — no solo qué está haciendo?")}
+    <div class="field" id="f-obs"><label>Descripción de lo ocurrido <span class="req">*</span></label><textarea id="in-obs"></textarea><div class="errtext">Falta describir la situación antes de guardar.</div></div>
+    <div class="field"><label>Voz de la persona acompañada <span class="small muted">(opcional)</span></label><textarea id="in-obs-voz" placeholder="¿Qué dijo o mostró, con sus propias palabras o gestos?"></textarea><div class="help">Lo que ella misma expresó — distinto de la descripción y de cualquier interpretación del adulto. No es un diagnóstico ni una cita reconstruida.</div></div>
+    <div class="field"><label>Fecha</label><input type="date" id="in-obs-fecha" value="${todayISO()}"></div>
+    <p class="small muted">Perspectiva de origen: <b>${STATE.espacio==='esc'?'Escuela':'Familia'}</b> (asignada automáticamente).</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarObservacion('${pid}')">Guardar</button>
+    </div>
+  `);
+}
+function guardarObservacion(pid){
+  const desc = document.getElementById("in-obs").value.trim();
+  if(!desc){ document.getElementById("f-obs").classList.add("err"); return; }
+  const id = "O" + (Math.floor(Math.random()*9000)+1000);
+  const fecha = document.getElementById("in-obs-fecha").value;
+  const voz = document.getElementById("in-obs-voz").value.trim();
+  DATA.observaciones[pid] = DATA.observaciones[pid] || [];
+  DATA.observaciones[pid].unshift({id, fecha, perspectiva: actorInfo(STATE.actor).tipo, descripcion:desc, voz});
+  DATA_HISTORIAL[id] = [{fecha, actor:actorInfo(STATE.actor).nombre, accion:"Registro original", contenido:desc}];
+  pushTrace(`Observación registrada en Proceso ${pid}.`, "acceso");
+  closeModal(); toast("Observación guardada.");
+  render();
+}
+
+// ---- Tab: Estrategias (+ Resultados anidados) ----
+const ESTADO_ESTR_CLASS = {
+  "Por explorar":"chip-estr-explorar", "En exploración":"chip-estr-exploracion", "Con resultados observados":"chip-estr-resultados",
+  "Requiere ajustes":"chip-estr-ajustes", "En pausa":"chip-estr-pausa", "Cerrada":"chip-estr-cerrada"
+};
+function tabEstrategias(p){
+  const ests = DATA.estrategias[p.id] || [];
+  const abiertaId = STATE.params.estrategiaAbierta;
+  return `
+    <div class="banner banner-neutral">Una Estrategia es algo que se propone y se explora para esta Situación: se puede intentar, ajustar, poner en pausa o cerrar, y los Resultados registran qué ocurrió cada vez que se probó. (Un Acuerdo, en cambio, es lo que ambas partes proponen y confirman juntas — puedes ver la diferencia en la pestaña Acuerdos.)</div>
+    <div class="btn-row" style="margin-bottom:12px;">
+      <button class="btn btn-primary btn-sm" onclick="abrirProponerEstrategia('${p.id}')">Proponer Estrategia</button>
+    </div>
+    ${ests.map(e=>`
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <h3>${e.descripcion}</h3>
+          <span class="chip ${ESTADO_ESTR_CLASS[e.estado]}">${e.estado}</span>
+        </div>
+        <p class="small">Origen: ${e.origen}${e.notaOrigen?` · ${e.notaOrigen}`:""}</p>
+        <div class="btn-row">
+          ${e.estado==="Por explorar"?`<button class="btn btn-secondary btn-sm" onclick="cambiarEstadoEstrategia('${e.id}','En exploración')">Explorar</button>`:""}
+          ${e.estado==="En exploración"?`<button class="btn btn-secondary btn-sm" onclick="abrirRegistrarResultado('${p.id}','${e.id}')">Registrar Resultado</button>
+                                          <button class="btn btn-text btn-sm" onclick="cambiarEstadoEstrategia('${e.id}','Requiere ajustes')">Marcar \"Requiere ajustes\"</button>
+                                          <button class="btn btn-text btn-sm" onclick="cambiarEstadoEstrategia('${e.id}','En pausa')">Pausar</button>`:""}
+          ${e.estado==="Requiere ajustes"?`<button class="btn btn-secondary btn-sm" onclick="abrirRegistrarResultado('${p.id}','${e.id}')">Registrar Resultado</button>`:""}
+          ${(e.estado!=="Cerrada")?`<button class="btn btn-text btn-sm" onclick="cambiarEstadoEstrategia('${e.id}','Cerrada')">Cerrar</button>`:`<button class="btn btn-text btn-sm" onclick="reexplorarEstrategia('${p.id}','${e.id}')">Reexplorar en otro Proceso</button>`}
+          <button class="btn btn-text btn-sm" onclick="goTo('proceso',{id:'${p.id}', tab:'estrategias', estrategiaAbierta: '${abiertaId===e.id?'':e.id}'})">${abiertaId===e.id?'Ocultar resultados':'Ver Resultados'}</button>
+        </div>
+        ${abiertaId===e.id ? tabResultados(e.id) : ""}
+      </div>`).join("") || `<div class="empty-state">Aún no hay Estrategias en este Proceso.</div>`}
+  `;
+}
+function abrirProponerEstrategia(pid){
+  openModal(`
+    <h2>Proponer Estrategia</h2>
+    ${notaTernura("Una estrategia se propone, se acompaña — no se aplica a alguien, se explora con alguien.")}
+    <p class="small muted">Se presenta como una alternativa entre varias, nunca como recomendación única.</p>
+    <div class="field" id="f-estr"><label>Descripción <span class="req">*</span></label><textarea id="in-estr"></textarea><div class="errtext">Falta vincular esta Estrategia a una descripción.</div></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEstrategia('${pid}')">Guardar</button>
+    </div>
+  `);
+}
+function guardarEstrategia(pid){
+  const desc = document.getElementById("in-estr").value.trim();
+  if(!desc){ document.getElementById("f-estr").classList.add("err"); return; }
+  const id = "E" + (Math.floor(Math.random()*9000)+1000);
+  DATA.estrategias[pid] = DATA.estrategias[pid] || [];
+  DATA.estrategias[pid].unshift({id, descripcion:desc, estado:"Por explorar", origen: STATE.espacio==='esc'?'Escuela':'Familia'});
+  pushTrace(`Estrategia propuesta en Proceso ${pid}.`);
+  closeModal(); toast("Estrategia guardada.");
+  render();
+}
+function findEstrategia(id){ for(const k in DATA.estrategias){ const f=DATA.estrategias[k].find(e=>e.id===id); if(f) return f; } return null; }
+function cambiarEstadoEstrategia(id, nuevo){
+  const e = findEstrategia(id); if(!e) return;
+  e.estado = nuevo;
+  pushTrace(`Estrategia ${id} cambió a estado "${nuevo}".`);
+  toast("Estado actualizado.");
+  render();
+}
+function reexplorarEstrategia(pidOrigen, estId){
+  const e = findEstrategia(estId);
+  const destino = DATA.procesos.find(x=>x.id!==pidOrigen && x.estado==="activo") || currentProceso();
+  const nuevoId = "E" + (Math.floor(Math.random()*9000)+1000);
+  DATA.estrategias[destino.id] = DATA.estrategias[destino.id] || [];
+  DATA.estrategias[destino.id].unshift({id:nuevoId, descripcion:e.descripcion, estado:"Por explorar", origen:e.origen, notaOrigen:"Basada en una Estrategia explorada antes en otro Proceso"});
+  pushTrace(`Estrategia reexplorada como ${nuevoId} en Proceso ${destino.id}; el estado histórico de ${estId} no se modifica.`);
+  toast(`Nueva exploración creada en "${destino.situacion.slice(0,30)}…".`);
+  goTo("proceso", {id:destino.id, tab:"estrategias"});
+}
+
+// ---- Resultados (embebidos en Estrategia) ----
+function tabResultados(estId){
+  const res = DATA.resultados[estId] || [];
+  return `
+    <div style="border-top:1px solid var(--gris-100); margin-top:10px; padding-top:10px;">
+      <div class="section-label">Resultados de esta Estrategia</div>
+      ${res.map(r=>`<div class="small" style="margin-bottom:6px;"><b>${fmt(r.fecha)}</b> — ${r.descripcion}</div>`).join("") || `<p class="small muted">Aún no hay Resultados registrados.</p>`}
+    </div>`;
+}
+function abrirRegistrarResultado(pid, estId){
+  openModal(`
+    <h2>Registrar Resultado</h2>
+    <div class="field" id="f-res"><label>Descripción de lo observado <span class="req">*</span></label><textarea id="in-res"></textarea><div class="errtext">Falta vincular este Resultado a una Estrategia.</div></div>
+    <div class="field"><label>Fecha</label><input type="date" id="in-res-fecha" value="${todayISO()}"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarResultado('${pid}','${estId}')">Guardar</button>
+    </div>
+  `);
+}
+function guardarResultado(pid, estId){
+  const desc = document.getElementById("in-res").value.trim();
+  if(!desc){ document.getElementById("f-res").classList.add("err"); return; }
+  DATA.resultados[estId] = DATA.resultados[estId] || [];
+  DATA.resultados[estId].unshift({fecha:document.getElementById("in-res-fecha").value, descripcion:desc});
+  const e = findEstrategia(estId); if(e && e.estado==="En exploración") e.estado="Con resultados observados";
+  pushTrace(`Resultado registrado para la Estrategia ${estId}.`);
+  closeModal(); toast("Resultado guardado.");
+  goTo("proceso", {id:pid, tab:"estrategias", estrategiaAbierta:estId});
+}
+
+// ---- Tab: Aprendizajes ----
+const ESTADO_APR_CLASS = {
+  "Propuesto":"chip-aprendizaje-propuesto", "En construcción":"chip-aprendizaje-construccion",
+  "Sustentado contextualmente":"chip-aprendizaje-sustentado", "En revisión":"chip-aprendizaje-revision", "Cerrado":"chip-aprendizaje-cerrado"
+};
+const ORDEN_APR = ["Propuesto","En construcción","Sustentado contextualmente","En revisión","Cerrado"];
+function tabAprendizajes(p){
+  const aprs = DATA.aprendizajes[p.id] || [];
+  return `
+    <div class="banner banner-neutral">Ningún estado de Aprendizaje es un diagnóstico ni una valoración de la persona: describe únicamente el sustento disponible dentro de este Proceso.</div>
+    <div class="btn-row" style="margin-bottom:12px;">
+      <button class="btn btn-primary btn-sm" onclick="abrirProponerAprendizaje('${p.id}')">Proponer Aprendizaje</button>
+    </div>
+    ${aprs.map(a=>`
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <h3>${a.descripcion}</h3>
+          <span class="chip ${ESTADO_APR_CLASS[a.estado]}" title="Este estado no es un diagnóstico.">${a.estado}</span>
+        </div>
+        <p class="small">Evidencia vinculada: ${a.evidencia.join(", ")}${a.ia?` · <span title="Propuesta con asistencia de IA, confirmada por ${a.iaConfirmadoPor}">asistido por IA, confirmado por humano</span>`:""}</p>
+        <div class="btn-row">
+          ${a.estado!=="Cerrado" ? `<button class="btn btn-secondary btn-sm" onclick="avanzarAprendizaje('${a.id}')">Avanzar estado</button>` : ""}
+          ${a.estado!=="Cerrado" ? `<button class="btn btn-text btn-sm" onclick="cerrarAprendizaje('${a.id}')">Cerrar</button>` : `<button class="btn btn-text btn-sm" onclick="reconsiderarAprendizaje('${p.id}','${a.id}')">Reconsiderar en un nuevo Proceso</button>`}
+          <button class="btn btn-text btn-sm" onclick="abrirCompartir('Aprendizaje','${a.id}')">Compartir</button>
+        </div>
+      </div>`).join("") || `<div class="empty-state">Aún no hay Aprendizajes propuestos en este Proceso.</div>`}
+  `;
+}
+function abrirProponerAprendizaje(pid){
+  const obs = (DATA.observaciones[pid]||[]).concat();
+  openModal(`
+    <h2>Proponer Aprendizaje</h2>
+    ${notaTernura("Un aprendizaje se construye con evidencia y tiempo — no se declara sobre alguien de una sola vez.")}
+    <div class="field" id="f-apr"><label>Descripción <span class="req">*</span></label><textarea id="in-apr"></textarea><div class="errtext">Falta la descripción.</div></div>
+    <div class="field" id="f-apr-ev">
+      <label>Evidencia vinculada (al menos una) <span class="req">*</span></label>
+      <select id="in-apr-ev">
+        <option value="">Selecciona una Observación de este Proceso</option>
+        ${obs.map(o=>`<option value="${o.id}">${o.id} — ${o.descripcion.slice(0,50)}…</option>`).join("")}
+      </select>
+      <div class="errtext">Este Aprendizaje necesita al menos una Observación o Resultado como evidencia.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAprendizaje('${pid}')">Guardar como "Propuesto"</button>
+    </div>
+  `);
+}
+function guardarAprendizaje(pid){
+  const desc = document.getElementById("in-apr").value.trim();
+  const ev = document.getElementById("in-apr-ev").value;
+  let ok = true;
+  if(!desc){ document.getElementById("f-apr").classList.add("err"); ok=false; } else document.getElementById("f-apr").classList.remove("err");
+  if(!ev){ document.getElementById("f-apr-ev").classList.add("err"); ok=false; } else document.getElementById("f-apr-ev").classList.remove("err");
+  if(!ok) return;
+  const id = "L" + (Math.floor(Math.random()*9000)+1000);
+  DATA.aprendizajes[pid] = DATA.aprendizajes[pid] || [];
+  DATA.aprendizajes[pid].unshift({id, descripcion:desc, estado:"Propuesto", evidencia:[ev], ia:false});
+  pushTrace(`Aprendizaje ${id} propuesto en Proceso ${pid}, en estado "Propuesto".`);
+  closeModal(); toast("Aprendizaje guardado.");
+  render();
+}
+function findAprendizaje(id){ for(const k in DATA.aprendizajes){ const f=DATA.aprendizajes[k].find(a=>a.id===id); if(f) return [f,k]; } return [null,null]; }
+function avanzarAprendizaje(id){
+  const [a] = findAprendizaje(id); if(!a) return;
+  const i = ORDEN_APR.indexOf(a.estado);
+  if(a.evidencia.length===0){ toast("Este Aprendizaje necesita evidencia antes de avanzar de estado."); return; }
+  a.estado = ORDEN_APR[Math.min(i+1, ORDEN_APR.length-2)]; // avanza sin saltar directo a "Cerrado" desde el botón de avance
+  pushTrace(`Aprendizaje ${id} avanzó a "${a.estado}" (confirmación humana).`);
+  toast("Estado actualizado.");
+  render();
+}
+function cerrarAprendizaje(id){
+  const [a] = findAprendizaje(id); if(!a) return;
+  a.estado = "Cerrado";
+  pushTrace(`Aprendizaje ${id} cerrado. No implica que haya sido falso.`);
+  toast("Aprendizaje cerrado.");
+  render();
+}
+function reconsiderarAprendizaje(pidOrigen, aprId){
+  const [a] = findAprendizaje(aprId);
+  const destino = DATA.procesos.find(x=>x.estado==="activo") || currentProceso();
+  const nuevoId = "L" + (Math.floor(Math.random()*9000)+1000);
+  DATA.aprendizajes[destino.id] = DATA.aprendizajes[destino.id] || [];
+  DATA.aprendizajes[destino.id].unshift({id:nuevoId, descripcion:a.descripcion + " (reconsiderado)", estado:"Propuesto", evidencia:[], ia:false});
+  pushTrace(`Aprendizaje reconsiderado como ${nuevoId} en Proceso ${destino.id}, en estado "Propuesto"; no reactiva ni traslada el estado de ${aprId}.`);
+  toast("Nueva propuesta creada a partir del Aprendizaje cerrado.");
+  goTo("proceso", {id:destino.id, tab:"aprendizajes"});
+}
+
+// ---- Tab: Acuerdos ----
+function tabAcuerdos(p){
+  const ags = DATA.acuerdos[p.id] || [];
+  return `
+    <div class="banner banner-neutral">Un Acuerdo es lo que ambas partes proponen y confirman juntas: requiere que la otra parte lo confirme, y se le puede dar seguimiento con el tiempo. (Una Estrategia, en cambio, es algo que se explora — puedes ver la diferencia en la pestaña Estrategias.)</div>
+    <div class="btn-row" style="margin-bottom:12px;"><button class="btn btn-primary btn-sm" onclick="abrirProponerAcuerdo('${p.id}')">Proponer Acuerdo</button></div>
+    ${ags.map(a=>`
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <p style="margin:0;">${a.contenido}</p>
+          <span class="chip chip-activo">${a.estado}</span>
+        </div>
+        <div class="section-label">Seguimiento</div>
+        ${a.seguimientos.map(s=>`<div class="small">${fmt(s.fecha)} — ${s.descripcion}</div>`).join("") || `<p class="small muted">Sin seguimientos todavía.</p>`}
+        <div class="btn-row">
+          <button class="btn btn-text btn-sm" onclick="abrirRegistrarSeguimiento('${p.id}','${a.id}')">Registrar seguimiento</button>
+          <button class="btn btn-text btn-sm" onclick="solicitarCancelacionAcuerdo('${a.id}')">Solicitar cancelación</button>
+        </div>
+      </div>`).join("") || `<div class="empty-state">Aún no hay Acuerdos en este Proceso.</div>`}
+  `;
+}
+function abrirProponerAcuerdo(pid){
+  openModal(`
+    <h2>Proponer Acuerdo</h2>
+    ${notaTernura("Un acuerdo se construye entre las partes, con lo que cada quien puede sostener — no se impone.")}
+    <div class="field" id="f-acu"><label>Contenido del Acuerdo <span class="req">*</span></label><textarea id="in-acu" placeholder="¿Qué se acuerda hacer, y entre quiénes?"></textarea><div class="errtext">Falta describir el Acuerdo.</div></div>
+    <p class="small muted">Queda \"propuesto\" hasta que la otra parte lo confirme.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAcuerdo('${pid}')">Proponer</button>
+    </div>
+  `);
+}
+function guardarAcuerdo(pid){
+  const contenido = document.getElementById("in-acu").value.trim();
+  if(!contenido){ document.getElementById("f-acu").classList.add("err"); return; }
+  const id = "AC" + (Math.floor(Math.random()*9000)+1000);
+  DATA.acuerdos[pid] = DATA.acuerdos[pid] || [];
+  DATA.acuerdos[pid].unshift({id, estado:"Propuesto", contenido, seguimientos:[]});
+  pushTrace(`Acuerdo ${id} propuesto en Proceso ${pid}.`, "acceso");
+  closeModal(); toast("Acuerdo propuesto.");
+  render();
+}
+function abrirRegistrarSeguimiento(pid, aid){
+  openModal(`
+    <h2>Registrar Seguimiento</h2>
+    <div class="field" id="f-seg"><label>Descripción <span class="req">*</span></label><textarea id="in-seg"></textarea><div class="errtext">Falta la descripción.</div></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarSeguimiento('${pid}','${aid}')">Guardar</button>
+    </div>
+  `);
+}
+function guardarSeguimiento(pid, aid){
+  const desc = document.getElementById("in-seg").value.trim();
+  if(!desc){ document.getElementById("f-seg").classList.add("err"); return; }
+  const a = (DATA.acuerdos[pid]||[]).find(x=>x.id===aid);
+  a.seguimientos.push({fecha:todayISO(), descripcion:desc});
+  a.estado = "Con seguimiento";
+  pushTrace(`Seguimiento registrado en Acuerdo ${aid}.`, "acceso");
+  closeModal(); toast("Seguimiento registrado.");
+  render();
+}
+function solicitarCancelacionAcuerdo(id){
+  confirmModal({
+    title:"Solicitar cancelación del Acuerdo",
+    body:"Esto no elimina el Acuerdo ni su historial. Queda registrada la solicitud; la otra parte debe resolverla.",
+    confirmLabel:"Solicitar cancelación",
+    onConfirm:()=>{ pushTrace(`Solicitud de cancelación registrada para el Acuerdo ${id}.`); toast("Cancelación solicitada."); }
+  });
+}
+
+// ---- Tab: Visualizaciones ----
+// ---- Tab: Referente curricular (Fase 8.3) ----
+// Modelo respetado (encargo, sección 24-25): PERSONA → SITUACIÓN → CONTEXTO → OBSERVACIÓN →
+// REFERENTE CURRICULAR. Esta pestaña es una sección diferenciada, nunca sustituye ni se mezcla
+// con Situación/Contexto/Observación. El motor es determinista: todo texto proviene del catálogo
+// remoto (CurriculumService); nada se genera, parafrasea ni infiere aquí.
+function tabCurricular(p){
+  window._currSel = { procesoId: p.id, campoIds:[], pdaIds:[], ejeIds:[] };
+  return `
+    <div class="banner banner-neutral">Un Referente curricular es opcional y distinto de la Situación, el Contexto y las Observaciones: vincula (si corresponde) este Proceso con el Plan de Estudio 2022 — nunca convierte automáticamente el lenguaje cotidiano en una categoría curricular.</div>
+    <div id="curricular-body"><p class="small muted">Cargando catálogo curricular…</p></div>
+  `;
+}
+async function cargarPanelCurricular(procesoId){
+  const cont = document.getElementById("curricular-body");
+  if(!cont) return;
+  try{
+    const [fases, campos, ejes] = await Promise.all([getFases(), getCamposFormativos(), getEjesArticuladores()]);
+    const estado = getCurriculumEstadoConexion();
+    const p = DATA.procesos.find(x=>x.id===procesoId);
+    const guardado = p.referenteCurricular;
+    cont.innerHTML = `
+      ${estado.actualizacionPendiente ? `<div class="banner banner-warn">Hay una actualización del catálogo curricular pendiente (versión ${estado.actualizacionPendiente.versionNueva}) que no pudo completarse; se sigue usando la versión ${estado.versionActiva} sin mezclar datos de ambas.</div>` : ""}
+      <p class="small muted">Catálogo: curriculo-primaria-nem · versión ${estado.versionActiva||"desconocida"} · Fuente operativa: ${CURRICULUM_FUENTE.fuenteOperativa} — esta NO es la fuente normativa oficial de la SEP, es un catálogo operativo derivado.</p>
+      ${guardado ? `
+        <div class="card">
+          <b>Referente curricular guardado</b>
+          <div class="dl">
+            <dt>Grado</dt><dd>${guardado.gradoTexto}</dd>
+            <dt>Campo(s)</dt><dd>${guardado.campoTextos.join(", ")}</dd>
+            <dt>Contenido</dt><dd>${guardado.contenidoTexto||"—"}</dd>
+            <dt>PDA</dt><dd>${(guardado.pdaTextos||[]).join(" · ")||"—"}</dd>
+            <dt>Eje(s)</dt><dd>${(guardado.ejeTextos||[]).join(", ")||"—"}</dd>
+            <dt>Proyecto</dt><dd>${guardado.proyectoTitulo||"—"}</dd>
+          </div>
+          <button class="btn btn-text btn-sm" onclick="quitarReferenteCurricular('${procesoId}')">Quitar Referente curricular</button>
+        </div>` : `<p class="small muted">Este Proceso todavía no tiene un Referente curricular. Es opcional.</p>`}
+      <div class="field"><label>Fase</label><select id="cs-fase" onchange="onCambiaFaseCurricular('${procesoId}')">
+        <option value="">Selecciona una Fase</option>
+        ${fases.map(f=>`<option value="${f.id}">${f.nombre} (${f.grados.join(', ')})</option>`).join("")}
+      </select></div>
+      <div class="field"><label>Grado</label><select id="cs-grado" disabled onchange="onCambiaGradoCurricular('${procesoId}')"><option value="">Elige primero una Fase</option></select></div>
+      <div class="field"><label>Campo(s) formativo(s) <span class="small muted">(puedes elegir más de uno; el primero que marques se usa para buscar Contenido)</span></label>
+        <div>${campos.map(c=>`<label class="small" style="display:block;"><input type="checkbox" value="${c.id}" data-nombre="${c.nombre}" onchange="onCambiaCamposCurricular('${procesoId}')"> ${c.nombre}</label>`).join("")}</div>
+      </div>
+      <div id="cs-contenido-wrap" class="field" style="display:none;"><label>Contenido</label><select id="cs-contenido" onchange="onCambiaContenidoCurricular('${procesoId}')"></select></div>
+      <div id="cs-pda-wrap" style="display:none;"><div class="section-label">PDA de este Contenido (puedes marcar más de uno)</div><div id="cs-pdas"></div></div>
+      <div class="field"><label>Eje(s) articulador(es) <span class="small muted">(opcional, nunca asignado automáticamente)</span></label>
+        <div>${ejes.map(e=>`<label class="small" style="display:block;"><input type="checkbox" value="${e.id}" data-nombre="${e.nombre}" class="cs-eje" onchange="onCambiaEjesCurricular()"> ${e.nombre}</label>`).join("")}</div>
+      </div>
+      <div id="cs-proyecto-toggle" class="field" style="display:none;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="mostrarProyectosDelGrado('${procesoId}')">Ver proyectos posibles para este Grado (opcional)</button>
+        <p class="small muted">No se consulta el catálogo de Proyectos hasta que pidas verlo — no es obligatorio para guardar un Referente curricular.</p>
+      </div>
+      <div id="cs-proyecto-wrap" class="field" style="display:none;"><label>Proyecto <span class="small muted">(opcional — solo si es un referente explícito de este Proceso)</span></label><select id="cs-proyecto" onchange="onCambiaProyectoCurricular()"><option value="">Ninguno</option></select></div>
+      <div id="cs-proyecto-detalle"></div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="guardarReferenteCurricular('${procesoId}')">Guardar Referente curricular</button></div>
+    `;
+  } catch(e){
+    const p = DATA.procesos.find(x=>x.id===procesoId);
+    cont.innerHTML = `
+      <div class="banner banner-warn">Catálogo curricular no disponible sin conexión. El resto de este Proceso (Situación, Observaciones, Estrategias, Aprendizajes, Acuerdos) sigue funcionando con normalidad — solo esta sección depende del catálogo remoto.</div>
+      ${p.referenteCurricular ? `<p class="small">Ya existe un Referente curricular guardado para este Proceso; permanece visible aunque el catálogo no esté disponible ahora mismo.</p>
+        <div class="card"><div class="dl"><dt>Grado</dt><dd>${p.referenteCurricular.gradoTexto}</dd><dt>Campo(s)</dt><dd>${p.referenteCurricular.campoTextos.join(", ")}</dd></div></div>` : ""}
+    `;
+  }
+}
+async function onCambiaFaseCurricular(procesoId){
+  const faseId = document.getElementById("cs-fase").value;
+  const selGrado = document.getElementById("cs-grado");
+  if(!faseId){ selGrado.disabled = true; selGrado.innerHTML = `<option value="">Elige primero una Fase</option>`; return; }
+  try{
+    const grados = await getGrados();
+    const delaFase = grados.filter(g=>g.fase_id===faseId);
+    selGrado.disabled = false;
+    selGrado.innerHTML = `<option value="">Selecciona un Grado</option>` + delaFase.map(g=>`<option value="${g.id}">${g.grado}</option>`).join("");
+  } catch(e){
+    selGrado.disabled = true;
+    selGrado.innerHTML = `<option value="">No disponible sin conexión</option>`;
+  }
+}
+function onCambiaGradoCurricular(procesoId){
+  window._currSel.gradoId = document.getElementById("cs-grado").value;
+  document.getElementById("cs-contenido-wrap").style.display = "none";
+  document.getElementById("cs-pda-wrap").style.display = "none";
+  // Proyectos.json (226 KB) NUNCA se descarga solo por elegir un Grado — se muestra un botón
+  // explícito; el fetch solo ocurre si la persona usuaria realmente pide ver los proyectos.
+  const toggle = document.getElementById("cs-proyecto-toggle");
+  toggle.style.display = window._currSel.gradoId ? "block" : "none";
+  document.getElementById("cs-proyecto-wrap").style.display = "none";
+  document.getElementById("cs-proyecto-detalle").innerHTML = "";
+  onCambiaCamposCurricular(procesoId);
+}
+async function mostrarProyectosDelGrado(procesoId){
+  document.getElementById("cs-proyecto-toggle").style.display = "none";
+  await cargarProyectosDelGrado(procesoId);
+}
+async function onCambiaCamposCurricular(procesoId){
+  // Recolecta todos los checkboxes de campos formativos marcados (no los de ejes).
+  const checks = Array.from(document.querySelectorAll('#curricular-body input[type=checkbox][data-nombre]')).filter(c=>!c.classList.contains("cs-eje"));
+  const seleccionados = checks.filter(c=>c.checked);
+  window._currSel.campoIds = seleccionados.map(c=>c.value);
+  window._currSel.campoTextos = seleccionados.map(c=>c.dataset.nombre);
+  const wrap = document.getElementById("cs-contenido-wrap");
+  const gradoId = window._currSel.gradoId;
+  if(!gradoId || seleccionados.length===0){ wrap.style.display="none"; document.getElementById("cs-pda-wrap").style.display="none"; return; }
+  const campoIdParaContenido = seleccionados[0].value;
+  window._currSel.campoIdPrincipal = campoIdParaContenido;
+  const sel = document.getElementById("cs-contenido");
+  wrap.style.display = "block";
+  try{
+    const contenidos = await getContenidos(gradoId, campoIdParaContenido);
+    sel.innerHTML = contenidos.length
+      ? `<option value="">Selecciona un Contenido</option>` + contenidos.map(c=>`<option value="${c.id}">${c.texto}</option>`).join("")
+      : `<option value="">No hay Contenidos para este Grado y Campo en el catálogo</option>`;
+  } catch(e){
+    sel.innerHTML = `<option value="">No disponible sin conexión</option>`;
+  }
+  document.getElementById("cs-pda-wrap").style.display = "none";
+}
+async function onCambiaContenidoCurricular(procesoId){
+  const contenidoId = document.getElementById("cs-contenido").value;
+  window._currSel.contenidoId = contenidoId;
+  const wrapPda = document.getElementById("cs-pda-wrap");
+  if(!contenidoId){ wrapPda.style.display="none"; return; }
+  wrapPda.style.display = "block";
+  document.getElementById("cs-pdas").innerHTML = `<p class="small muted">Cargando PDA…</p>`;
+  try{
+    const pdas = await getPdas(window._currSel.gradoId, window._currSel.campoIdPrincipal, contenidoId);
+    document.getElementById("cs-pdas").innerHTML = pdas.length
+      ? pdas.map(pd=>`<label class="small" style="display:block; margin-bottom:6px;"><input type="checkbox" value="${pd.registro_id}" data-texto="${escapeHtml(pd.pda)}" class="cs-pda"> ${pd.pda}</label>`).join("")
+      : `<p class="small muted">Este Contenido no tiene PDA asociados en el catálogo (puede ser una incidencia documentada de la fuente).</p>`;
+  } catch(e){
+    // Fallo aislado a esta pieza específica (p. ej. contenido-pda.json o pdas.json inalcanzable):
+    // nunca debe quedar en blanco en silencio, ni propagar una excepción hacia el resto de la app.
+    document.getElementById("cs-pdas").innerHTML = `<p class="small" style="color:var(--rojo);">No se pudieron cargar los PDA de este Contenido (catálogo no disponible en este momento). El resto del Proceso no se ve afectado.</p>`;
+  }
+}
+function onCambiaEjesCurricular(){
+  const marcados = Array.from(document.querySelectorAll('#curricular-body .cs-eje:checked'));
+  window._currSel.ejeIds = marcados.map(c=>c.value);
+  window._currSel.ejeTextos = marcados.map(c=>c.dataset.nombre);
+}
+async function cargarProyectosDelGrado(procesoId){
+  const wrap = document.getElementById("cs-proyecto-wrap");
+  const gradoId = window._currSel.gradoId;
+  if(!gradoId){ wrap.style.display="none"; return; }
+  wrap.style.display = "block";
+  const sel = document.getElementById("cs-proyecto");
+  sel.innerHTML = `<option value="">Cargando…</option>`;
+  try{
+    const proyectos = await getProyectos(gradoId);
+    sel.innerHTML = `<option value="">Ninguno</option>` + proyectos.map(pr=>`<option value="${pr.proyecto_id}">${pr.titulo}</option>`).join("");
+  } catch(e){
+    sel.innerHTML = `<option value="">Proyectos no disponibles sin conexión</option>`;
+  }
+}
+async function onCambiaProyectoCurricular(){
+  const proyectoId = document.getElementById("cs-proyecto").value;
+  window._currSel.proyectoId = proyectoId;
+  const detalle = document.getElementById("cs-proyecto-detalle");
+  if(!proyectoId){ detalle.innerHTML=""; window._currSel.proyectoTitulo=null; return; }
+  const sel = document.getElementById("cs-proyecto");
+  window._currSel.proyectoTitulo = sel.options[sel.selectedIndex].textContent;
+  detalle.innerHTML = `<p class="small muted">Cargando detalle del proyecto…</p>`;
+  try{
+    const [ejesP, propositos, incidencias] = await Promise.all([
+      getProyectoEjes(proyectoId), getProyectoProposito(proyectoId), getDiscrepanciasYIncidencias()
+    ]);
+    const incidenciaDeEste = incidencias.incidenciasProyectos.filter(i=>i.proyecto_id===proyectoId);
+    detalle.innerHTML = `
+      <div class="card dim">
+        <p class="small"><b>Ejes del proyecto (catálogo):</b> ${ejesP.map(e=>e.nombre).join(", ")||"—"}</p>
+        ${propositos.map(pp=>`<p class="small"><b>Propósito (catálogo):</b> ${pp.proposito}</p>`).join("")}
+        ${incidenciaDeEste.length ? `<div class="banner banner-warn small">Este proyecto tiene una incidencia documentada en la fuente (${incidenciaDeEste[0].estado}) — se muestra tal como está registrada, sin corregirla.</div>` : ""}
+    </div>
+  `;
+  } catch(e){
+    detalle.innerHTML = `<p class="small" style="color:var(--rojo);">No se pudo cargar el detalle de este proyecto (catálogo no disponible en este momento).</p>`;
+  }
+}
+function guardarReferenteCurricular(procesoId){
+  const s = window._currSel || {};
+  if(!s.gradoId || !(s.campoIds&&s.campoIds.length)){
+    toast("Selecciona al menos Grado y un Campo formativo para guardar el Referente curricular.");
+    return;
+  }
+  const p = DATA.procesos.find(x=>x.id===procesoId);
+  const gradoSel = document.getElementById("cs-grado");
+  const gradoTexto = gradoSel.options[gradoSel.selectedIndex]?.textContent || s.gradoId;
+  const contenidoSel = document.getElementById("cs-contenido");
+  const contenidoTexto = (s.contenidoId && contenidoSel) ? contenidoSel.options[contenidoSel.selectedIndex].textContent : null;
+  const pdaTextos = Array.from(document.querySelectorAll('#curricular-body .cs-pda:checked')).map(c=>c.dataset.texto);
+  p.referenteCurricular = {
+    faseId: document.getElementById("cs-fase").value,
+    gradoId: s.gradoId, gradoTexto,
+    campoIds: s.campoIds, campoTextos: s.campoTextos||[],
+    contenidoId: s.contenidoId||null, contenidoTexto,
+    pdaIds: Array.from(document.querySelectorAll('#curricular-body .cs-pda:checked')).map(c=>c.value),
+    pdaTextos,
+    ejeIds: s.ejeIds||[], ejeTextos: s.ejeTextos||[],
+    proyectoId: s.proyectoId||null, proyectoTitulo: s.proyectoTitulo||null,
+    version: getCurriculumEstadoConexion().versionActiva,
+  };
+  pushTrace(`Referente curricular guardado en Proceso ${procesoId} (catálogo v${p.referenteCurricular.version}).`, "modificacion");
+  toast("Referente curricular guardado.");
+  cargarPanelCurricular(procesoId);
+}
+function quitarReferenteCurricular(procesoId){
+  const p = DATA.procesos.find(x=>x.id===procesoId);
+  p.referenteCurricular = null;
+  pushTrace(`Referente curricular retirado del Proceso ${procesoId}.`, "modificacion");
+  toast("Referente curricular retirado.");
+  cargarPanelCurricular(procesoId);
+}
+
+
+// ---- Tab: Visualizaciones ----
+function tabVisualizaciones(p){
+  const obsCount = (DATA.observaciones[p.id]||[]).length;
+  const ests = DATA.estrategias[p.id]||[];
+  const ags = DATA.acuerdos[p.id]||[];
+  return `
+    <div class="card">
+      <span class="small" style="text-transform:uppercase; color:var(--gris-500);">Secuencia de este Proceso</span>
+      <p class="small muted">Contexto de origen: ${p.situacion.slice(0,50)}…</p>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+        <span class="chip chip-familia">Situación (${1+(DATA.situacionesAmpliacion[p.id]||[]).length})</span>
+        <span class="chip chip-escuela">Observaciones (${obsCount})</span>
+        <span class="chip chip-activo">Estrategias (${ests.length})</span>
+        <span class="chip chip-pendiente">Aprendizajes (${(DATA.aprendizajes[p.id]||[]).length})</span>
+      </div>
+    </div>
+    <div class="card">
+      <span class="small" style="text-transform:uppercase; color:var(--gris-500);">Conteos contextualizados — solo de este Proceso</span>
+      <p>${obsCount} Observaciones registradas en <b>este Proceso</b> desde su creación (${fmt(p.creado)}).</p>
+    </div>
+    ${ags.length ? `<div class="card">
+      <span class="small" style="text-transform:uppercase; color:var(--gris-500);">Acuerdos y su seguimiento — este Proceso</span>
+      ${ags.map(a=>`<p class="small">${a.contenido.slice(0,60)}… — ${a.seguimientos.length} seguimiento(s)</p>`).join("")}
+    </div>`:""}
+    <p class="small muted">Ninguna visualización combina datos de otro Proceso. No existen aquí perfil global, ranking, puntuación ni tendencia.</p>
+  `;
+}
+
+// ============================================================
+// PANTALLA 14 — PUENTE FAMILIA-ESCUELA
+// ============================================================
+function screenPuente(){
+  const visibles = conexionesVisiblesPara(STATE.actor);
+  return `
+    <h1>Puente Familia-Escuela</h1>
+    <div class="banner banner-info">Una conexión no da acceso a todo el contenido — solo a los elementos específicos que se comparten dentro de ella. Aquí solo aparecen las Conexiones en las que tienes una relación autorizada; ninguna otra existe para ti en esta pantalla.</div>
+    <div class="btn-row" style="margin-bottom:14px;">
+      <button class="btn btn-primary" onclick="abrirSolicitarConexion()">Solicitar conexión</button>
+    </div>
+    ${visibles.map(c=>`
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <h3>${c.familiaLabel} ↔ ${c.escuelaLabel}</h3>
+          <span class="chip ${c.estado==='Activa'?'chip-activo':'chip-pendiente'}">${c.estado}</span>
+        </div>
+        <div class="section-label">Elementos compartidos dentro de esta Conexión</div>
+        ${c.elementos.map(el=>`<div class="small">· ${el.tipo}: ${el.resumen}</div>`).join("") || `<p class="small muted">Ningún elemento compartido todavía.</p>`}
+        <div class="btn-row">
+          <button class="btn btn-danger btn-sm" onclick="revocarConexion('${c.id}')">Revocar Conexión</button>
+        </div>
+      </div>
+    `).join("") || `<div class="empty-state">No tienes ninguna Conexión visible todavía. Solo aparecen aquí las Conexiones sobre Procesos donde tienes una Autorización vigente.</div>`}
+  `;
+}
+function abrirSolicitarConexion(){
+  openModal(`
+    <h2>Solicitar conexión</h2>
+    <div class="field"><label>Finalidad inicial <span class="req">*</span></label><textarea id="in-con-fin" placeholder="Ej. colaborar en el seguimiento de un Proceso"></textarea></div>
+    <p class="small muted">Del lado Escuela se requiere una cuenta institucional verificable (@aefcm.gob.mx o @docente.aefcm.gob.mx). El dominio, por sí solo, no concede acceso al contenido.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="enviarSolicitudConexion()">Enviar solicitud</button>
+    </div>
+  `);
+}
+function enviarSolicitudConexion(){
+  pushTrace("Solicitud de conexión enviada (simulada); sin permisos creados todavía.");
+  closeModal(); toast("Solicitud enviada.");
+}
+function revocarConexion(id){
+  // El permiso se comprueba AQUÍ, al ejecutar la acción — no solo al decidir si se muestra el botón.
+  // Esto bloquea también cualquier intento por una ruta alternativa (p. ej. llamar a esta función
+  // directamente), no únicamente el clic normal desde una tarjeta ya filtrada.
+  const c = DATA.conexiones.find(x=>x.id===id);
+  if(!actorPuedeVerConexion(STATE.actor, c)){
+    pushTrace(`Intento de acción denegado: ${actorInfo(STATE.actor).nombre} intentó revocar la Conexión ${id} sin una Autorización vigente sobre su Proceso.`, "acceso");
+    toast("No tienes permiso para modificar esta Conexión.");
+    return;
+  }
+  confirmModal({
+    title:"Revocar esta Conexión",
+    body:"El acceso futuro se cierra. No podemos garantizar que se elimine una copia que la otra parte ya haya visto o guardado.",
+    warn:"Esto cierra el acceso futuro, no borra copias ya salidas de la aplicación.",
+    danger:true, confirmLabel:"Revocar Conexión",
+    onConfirm:()=>{
+      const c = DATA.conexiones.find(x=>x.id===id); if(c) c.estado="Revocada";
+      pushTrace(`Conexión ${id} revocada.`);
+      toast("Conexión revocada.");
+      render();
+    }
+  });
+}
+
+// ============================================================
+// PANTALLA 15 — COMPARTIR UN ELEMENTO (modal transversal)
+// ============================================================
+function abrirCompartir(tipo, refId){
+  let resumen = "";
+  if(tipo==="Observación"){ for(const k in DATA.observaciones){ const f=DATA.observaciones[k].find(o=>o.id===refId); if(f){ resumen=f.descripcion; break; } } }
+  else if(tipo==="Aprendizaje"){ const [a]=findAprendizaje(refId); if(a) resumen=a.descripcion; }
+  resumen = resumen.slice(0,80) + (resumen.length>80?"…":"");
+  const conexionesActivas = DATA.conexiones.filter(c=>c.estado==="Activa");
+  openModal(`
+    <h2>Compartir ${tipo}</h2>
+    ${notaTernura("Antes de compartir, piensa en quién lo va a leer y para qué lo necesita.")}
+    <p class="small muted">${escapeHtml(resumen)}</p>
+    <div class="field">
+      <label>Conexión destinataria <span class="req">*</span></label>
+      <select id="in-compartir-con">
+        ${conexionesActivas.length ? conexionesActivas.map(c=>`<option value="${c.id}">${c.familiaLabel} ↔ ${c.escuelaLabel}</option>`).join("") : `<option value="">No tienes una Conexión activa</option>`}
+      </select>
+    </div>
+    <div class="warn-box">Quien reciba esto no podrá reenviarlo a otra persona sin una nueva autorización propia.</div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" ${conexionesActivas.length?"":"disabled"} onclick="confirmarCompartir('${tipo}','${refId}')">Confirmar compartición</button>
+    </div>
+  `);
+}
+function confirmarCompartir(tipo, refId){
+  pushTrace(`${tipo} ${refId} compartido vía el Puente. La compartición no habilita a la otra parte a reenviarlo.`, "comparticion");
+  closeModal();
+  toast(`${tipo} compartido.`);
+}
+
+// ============================================================
+// PANTALLA 16 — AUTORIZACIONES
+// ============================================================
+function vigenciaInfo(a){
+  const vence = addDays(a.inicio, a.vigenciaDias);
+  const restantes = daysBetween(todayISO(), vence);
+  let cls = "ok", label = `Vence en ${restantes} días (${fmt(vence)})`;
+  if(a.estado==="revocada"){ cls="vencida"; label = `Revocada el ${fmt(a.revocadaEl)}`; }
+  else if(a.estado==="vigencia_perdida"){ cls="vencida"; label = `Vigencia perdida — ${a.motivoPerdida} (${fmt(a.fechaPerdida)})`; }
+  else if(restantes<=0){ cls="vencida"; label = `Vencida el ${fmt(vence)}`; }
+  else if(restantes<=15){ cls="pronto"; label = `Vence en ${restantes} días (${fmt(vence)})`; }
+  const total = a.vigenciaDias;
+  const transcurridos = Math.min(total, daysBetween(a.inicio, todayISO()));
+  const pct = (a.estado==="revocada"||a.estado==="vigencia_perdida") ? 100 : Math.min(100, Math.round((transcurridos/total)*100));
+  return {cls, label, pct, vence};
+}
+function screenAutorizaciones(){
+  const actor = actorInfo(STATE.actor);
+  const esFamilia = actor.id==="fam";
+  const otorgadas = esFamilia ? DATA.autorizaciones : DATA.autorizaciones.filter(a=>a.receptor.includes(actor.correo));
+  return `
+    <h1>Autorizaciones</h1>
+    ${esFamilia ? `
+    <div class="btn-row" style="margin-bottom:14px;">
+      <button class="btn btn-primary" onclick="abrirOtorgarAutorizacion()">Otorgar Autorización</button>
+      <button class="btn btn-secondary" onclick="abrirSolicitarConsolidacion()">Solicitar Autorización de consolidación</button>
+    </div>` : `<p class="small muted" style="margin-bottom:14px;">Como ${actor.rolLabel.toLowerCase()}, ves únicamente las Autorizaciones que has recibido — nunca las de otros usuarios.</p>`}
+    ${otorgadas.length===0 ? `<div class="empty-state">No tienes ninguna Autorización registrada todavía.</div>` : ""}
+    ${otorgadas.map(a=>{
+      const v = vigenciaInfo(a);
+      const activa = a.estado==="vigente" && v.cls!=="vencida";
+      return `
+      <div class="card">
+        <p class="small" style="margin:0 0 8px; font-style:italic; color:var(--ternura);">Vigente porque: "${a.finalidad}"</p>
+        <div class="dl">
+          <dt>Otorgante</dt><dd>${a.otorgante}</dd>
+          <dt>Receptor</dt><dd>${a.receptor}</dd>
+          <dt>Objeto</dt><dd>${a.objeto}</dd>
+        </div>
+        <div class="vigencia ${v.cls}">
+          <div class="bar"><div class="bar-fill" style="width:${v.pct}%"></div></div>
+          <div class="vigencia-text">${v.label}</div>
+        </div>
+        <div class="btn-row">
+          ${esFamilia && activa ? `<button class="btn btn-secondary btn-sm" onclick="renovarAutorizacion('${a.id}')">Renovar</button>
+                                       <button class="btn btn-danger btn-sm" onclick="revocarAutorizacion('${a.id}')">Revocar</button>` : ""}
+          ${!activa && a.estado==="revocada" ? `<span class="small muted">Revocada por ${a.revocadaPor}</span>` : ""}
+          ${!activa && a.estado==="vigencia_perdida" ? `<span class="small muted">${a.motivoPerdida}</span>` : ""}
+        </div>
+      </div>`;
+    }).join("")}
+  `;
+}
+// ============================================================
+// SELECTOR DE PERSONA INSTITUCIONAL VERIFICADA (reutilizable)
+// ============================================================
+// modo: "todas" (cualquier persona del directorio, para Autorización ordinaria)
+//       "facultada" (solo institucionales y previamente facultadas, para Autorización de consolidación)
+window._personSelState = {};
+function personSelectorHtml(fieldId, modo){
+  window._personSelState[fieldId] = window._personSelState[fieldId] || {seleccion:null, filtro:""};
+  return `
+    <div class="field">
+      <label>Receptor específico <span class="req">*</span></label>
+      <input type="text" placeholder="Buscar por nombre o correo…" oninput="filtrarPersonas('${fieldId}','${modo}', this.value)">
+      <div class="help">Solo personas verificadas — nunca un rol o cargo genérico ("docente", "director", "escuela"). Dominios reconocidos: @aefcm.gob.mx y @docente.aefcm.gob.mx.</div>
+      <div id="${fieldId}-list" style="margin-top:8px; max-height:200px; overflow:auto;"></div>
+      <div id="${fieldId}-selected" class="small" style="margin-top:6px; font-weight:600;"></div>
+    </div>
+  `;
+}
+function personasFiltradas(modo, filtro){
+  let lista = PERSONAS_VERIFICADAS;
+  if(modo==="facultada") lista = lista.filter(p=>p.institucional && p.facultada);
+  if(filtro){
+    const f = filtro.toLowerCase();
+    lista = lista.filter(p=>p.nombre.toLowerCase().includes(f) || p.correo.toLowerCase().includes(f));
+  }
+  return lista;
+}
+function filtrarPersonas(fieldId, modo, filtro){
+  window._personSelState[fieldId].filtro = filtro;
+  renderPersonList(fieldId, modo);
+}
+function renderPersonList(fieldId, modo){
+  const lista = personasFiltradas(modo, window._personSelState[fieldId].filtro);
+  const el = document.getElementById(fieldId+"-list");
+  if(!el) return;
+  el.innerHTML = lista.map(p=>`
+    <div class="card clickable" style="padding:8px 10px; margin-bottom:6px;" onclick="seleccionarPersona('${fieldId}','${p.id}')">
+      <div style="display:flex; justify-content:space-between; gap:8px;">
+        <b class="small">${p.nombre}</b>
+        <span class="small" style="color:var(--verde); font-weight:600;">✓ Identidad verificada — entorno demostrativo</span>
+      </div>
+      <div class="small muted">${p.correo} · ${p.institucion}</div>
+      <div class="small muted">${p.contexto}</div>
+      ${modo==="facultada" && !p.facultada ? `<div class="small" style="color:var(--rojo);">No facultada para Autorización de consolidación</div>` : ""}
+    </div>
+  `).join("") || `<p class="small muted">Ninguna persona verificada coincide con la búsqueda.</p>`;
+}
+function seleccionarPersona(fieldId, personaId){
+  const p = PERSONAS_VERIFICADAS.find(x=>x.id===personaId);
+  window._personSelState[fieldId].seleccion = p;
+  document.getElementById(fieldId+"-selected").innerHTML = `Seleccionado: ${p.nombre} (${p.correo})`;
+}
+function personaSeleccionada(fieldId){
+  return window._personSelState[fieldId] ? window._personSelState[fieldId].seleccion : null;
+}
+
+function abrirOtorgarAutorizacion(){
+  openModal(`
+    <h2>Otorgar Autorización</h2>
+    ${notaTernura("Otorgar acceso es un acto de confianza acotada — específico, temporal, revocable.")}
+    ${personSelectorHtml("aut-receptor","todas")}
+    <div class="field"><label>Objeto (único) <span class="req">*</span></label>
+      <select id="in-aut-objeto">${DATA.procesos.map(p=>`<option value="${p.id}">Proceso: ${p.situacion.slice(0,40)}…</option>`).join("")}</select>
+    </div>
+    <div class="field"><label>Finalidad <span class="req">*</span></label><textarea id="in-aut-fin"></textarea></div>
+    <div class="field"><label>Vigencia</label><input type="text" value="3 meses (predeterminado) — vence el ${addDays(todayISO(),90)}" disabled></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAutorizacion()">Otorgar Autorización</button>
+    </div>
+  `, ()=>renderPersonList("aut-receptor","todas"));
+}
+function guardarAutorizacion(){
+  const persona = personaSeleccionada("aut-receptor");
+  const fin = document.getElementById("in-aut-fin").value.trim();
+  if(!persona || !fin){ toast(persona ? "Falta la finalidad." : "Selecciona una persona verificada como receptor."); return; }
+  const objeto = document.getElementById("in-aut-objeto").value;
+  const id = "A" + (DATA.autorizaciones.length+1);
+  DATA.autorizaciones.unshift({id, tipo:"ordinaria", otorgante:"Familia (ficticia)", receptor:`${persona.nombre} (${persona.correo})`, objeto:"Proceso "+objeto, finalidad:fin, inicio:todayISO(), vigenciaDias:90, estado:"vigente"});
+  pushTrace(`Autorización ${id} otorgada a ${persona.nombre} (persona verificada); vigente por 3 meses. Registro de trazabilidad de 10 campos creado.`, "autorizacion");
+  closeModal(); toast("Autorización otorgada.");
+  render();
+}
+function renovarAutorizacion(id){
+  const a = DATA.autorizaciones.find(x=>x.id===id);
+  a.inicio = todayISO();
+  pushTrace(`Autorización ${id} renovada mediante acción humana explícita.`);
+  toast("Autorización renovada.");
+  render();
+}
+function revocarAutorizacion(id){
+  confirmModal({
+    title:"Revocar esta Autorización",
+    body:"El acceso futuro se cierra de inmediato.",
+    warn:"No podemos garantizar la eliminación de una copia que la otra parte ya haya visto o guardado.",
+    danger:true, confirmLabel:"Revocar",
+    onConfirm:()=>{
+      const a = DATA.autorizaciones.find(x=>x.id===id); a.estado="revocada"; a.revocadaEl=todayISO(); a.revocadaPor="Familia (ficticia)";
+      pushTrace(`Autorización ${id} revocada.`, "revocacion");
+      toast("Autorización revocada. El acceso futuro queda cerrado.");
+      render();
+    }
+  });
+}
+function abrirSolicitarConsolidacion(){
+  openModal(`
+    <h2>Solicitar Autorización de consolidación</h2>
+    ${notaTernura("Consolidar información es excepcional: siempre con la persona en el centro, nunca por conveniencia administrativa.")}
+    <div class="banner banner-warn">Excepcional, específica y temporal — nunca un mecanismo de uso habitual.</div>
+    <div class="field"><label>Procesos concretos <span class="req">*</span></label>
+      ${DATA.procesos.map(p=>`<div><input type="checkbox" id="chk-${p.id}"> <label for="chk-${p.id}" style="display:inline; font-weight:400;">${p.situacion.slice(0,50)}…</label></div>`).join("")}
+    </div>
+    ${personSelectorHtml("consol-receptor","facultada")}
+    <div class="field"><label>Finalidad <span class="req">*</span></label><textarea id="in-consol-fin" placeholder="Ej. evaluación psicopedagógica formal solicitada por la Familia"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarConsolidacion()">Confirmar (con consentimiento de Familia)</button>
+    </div>
+  `, ()=>renderPersonList("consol-receptor","facultada"));
+}
+function confirmarConsolidacion(){
+  const persona = personaSeleccionada("consol-receptor");
+  const fin = document.getElementById("in-consol-fin").value.trim();
+  if(!persona){ toast("Selecciona una persona institucional facultada como receptor."); return; }
+  if(!persona.facultada){ toast("Esta persona no está facultada para recibir una Autorización de consolidación."); return; }
+  if(!fin){ toast("Falta la finalidad."); return; }
+  pushTrace(`Autorización de consolidación otorgada (simulada) a ${persona.nombre}, persona institucional previamente facultada; vigencia corta.`, "autorizacion");
+  closeModal();
+  toast("Autorización de consolidación otorgada.");
+}
+
+// ============================================================
+// PANTALLA 19 — EXPORTACIÓN
+// ============================================================
+function escapeHtml(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function abrirExportar(tipo, id){
+  let nombreObjeto = "";
+  if(tipo==="proceso"){ const p = DATA.procesos.find(x=>x.id===id); nombreObjeto = "Proceso: " + p.situacion.slice(0,50); }
+  window._exportObjName = nombreObjeto;
+  openModal(`
+    <h2>Exportar</h2>
+    <p><b>${escapeHtml(nombreObjeto)}</b></p>
+    <p class="small muted">Solo se exporta este objeto. No existe una opción de "exportar todo lo de esta persona".</p>
+    <div class="warn-box">Esta acción queda registrada en trazabilidad. Una vez descargado el contenido, no podemos garantizar la eliminación de copias fuera de Conociéndonos.</div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarExportar()">Confirmar exportación</button>
+    </div>
+  `);
+}
+function confirmarExportar(){
+  pushTrace(`Exportación generada para: ${window._exportObjName}. Registrada en trazabilidad.`, "exportacion");
+  closeModal();
+  toast("Exportación generada. Esta acción quedó registrada.");
+}
+
+// ============================================================
+// PANTALLA 4 — PANEL INSTITUCIONAL
+// ============================================================
+function screenPanelInstitucional(){
+  const actor = actorInfo(STATE.actor);
+  if(actor.id!=="docA" && actor.id!=="docB"){
+    return `<div class="empty-state">Este panel es exclusivo de personal institucional (Escuela). Administrar relaciones nunca da acceso automático a contenido pedagógico (D9, D19).</div>`;
+  }
+  const rel = DATA_RELACIONES.find(r=>r.vigente);
+  return `
+    <h1>Panel Institucional</h1>
+    <p class="small muted">Gestión de Relaciones institucionales del personal — nunca contenido pedagógico. Administrar aquí no concede, por sí mismo, acceso a ningún Proceso.</p>
+    <div class="section-label">Relación institucional vigente</div>
+    ${rel ? `
+      <div class="card">
+        <div class="dl">
+          <dt>Proceso</dt><dd>${rel.procesoId}</dd>
+          <dt>Docente titular</dt><dd>${actorInfo(rel.docenteId).nombre} (${actorInfo(rel.docenteId).correo})</dd>
+          <dt>Escuela</dt><dd>${rel.escuela}</dd>
+          <dt>Vigente desde</dt><dd>${fmt(rel.inicio)}</dd>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary btn-sm" onclick="abrirCambioDocente()">Registrar cambio de docente</button>
+          <button class="btn btn-secondary btn-sm" onclick="abrirCambioEscuela()">Registrar cambio de escuela</button>
+        </div>
+      </div>
+    ` : `
+      <div class="card dim">
+        <p>No hay ninguna Relación institucional vigente en este momento (se registró un cambio de escuela; ver Historial).</p>
+      </div>
+    `}
+    <div class="section-label">Historial de relaciones</div>
+    ${DATA_RELACIONES.slice().reverse().map(r=>`
+      <div class="small" style="margin-bottom:4px;">
+        ${r.vigente ? "🟢" : "⚪"} ${actorInfo(r.docenteId).nombre} — ${r.procesoId} — ${r.escuela} —
+        ${r.vigente ? `vigente desde ${fmt(r.inicio)}` : `terminada${r.fin?` el ${fmt(r.fin)}`:""}`}
+      </div>
+    `).join("")}
+  `;
+}
+function abrirCambioDocente(){
+  const rel = DATA_RELACIONES.find(r=>r.vigente);
+  const candidatos = ACTORES.filter(a=>a.tipo==="Escuela" && a.id!==rel.docenteId);
+  openModal(`
+    <h2>Registrar cambio de docente</h2>
+    <p class="small muted">Docente saliente: <b>${actorInfo(rel.docenteId).nombre}</b>, sobre el Proceso ${rel.procesoId}.</p>
+    <div class="field"><label>Docente entrante <span class="req">*</span></label>
+      <select id="in-cambio-docente">${candidatos.map(a=>`<option value="${a.id}">${a.nombre} (${a.correo})</option>`).join("")}</select>
+    </div>
+    <div class="warn-box">El docente entrante NO recibirá automáticamente la Autorización del docente saliente. Cualquier Autorización vigente vinculada a esta Relación pierde vigencia de inmediato.</div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarCambioDocente()">Registrar cambio</button>
+    </div>
+  `);
+}
+function confirmarCambioDocente(){
+  const nuevoId = document.getElementById("in-cambio-docente").value;
+  const rel = DATA_RELACIONES.find(r=>r.vigente);
+  const salienteId = rel.docenteId;
+  rel.vigente = false; rel.fin = todayISO();
+  DATA_RELACIONES.push({id:"R"+(DATA_RELACIONES.length+1), procesoId:rel.procesoId, docenteId:nuevoId, vigente:true, inicio:todayISO(), escuela:rel.escuela});
+  // Toda Autorización vigente del docente saliente sobre este Proceso pierde vigencia automáticamente
+  const salienteCorreo = actorInfo(salienteId).correo;
+  DATA.autorizaciones.forEach(a=>{
+    if(esVigente(a) && a.receptor.includes(salienteCorreo) && a.objeto==="Proceso "+rel.procesoId){
+      a.estado="vigencia_perdida"; a.motivoPerdida="Cambio de docente"; a.fechaPerdida=todayISO();
+    }
+  });
+  pushTrace(`Cambio de docente registrado en Proceso ${rel.procesoId}: ${actorInfo(salienteId).nombre} → ${actorInfo(nuevoId).nombre}. Ninguna Autorización se transfirió automáticamente.`, "autorizacion");
+  closeModal();
+  toast("Cambio de docente registrado. El nuevo docente no tiene acceso hasta que se le otorgue una nueva Autorización.");
+  render();
+}
+function abrirCambioEscuela(){
+  const rel = DATA_RELACIONES.find(r=>r.vigente);
+  openModal(`
+    <h2>Registrar cambio de escuela</h2>
+    <p class="small muted">Proceso ${rel.procesoId}, actualmente en ${rel.escuela}.</p>
+    <div class="warn-box">Al cambiar de escuela, ninguna Conexión, Autorización o Proceso de la escuela anterior se transfiere automáticamente. La nueva escuela necesitará una nueva finalidad y Autorización específicas de Familia.</div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarCambioEscuela()">Registrar cambio de escuela</button>
+    </div>
+  `);
+}
+function confirmarCambioEscuela(){
+  const rel = DATA_RELACIONES.find(r=>r.vigente);
+  const docenteId = rel.docenteId;
+  const escuelaAnterior = rel.escuela;
+  rel.vigente = false; rel.fin = todayISO();
+  const docenteCorreo = actorInfo(docenteId).correo;
+  DATA.autorizaciones.forEach(a=>{
+    if(esVigente(a) && a.receptor.includes(docenteCorreo) && a.objeto==="Proceso "+rel.procesoId){
+      a.estado="vigencia_perdida"; a.motivoPerdida="Cambio de escuela"; a.fechaPerdida=todayISO();
+    }
+  });
+  pushTrace(`Cambio de escuela registrado para el Proceso ${rel.procesoId}: ${escuelaAnterior} → Instituto Ejemplo 2 (ficticio). Ninguna Autorización ni Conexión se transfirió automáticamente.`, "autorizacion");
+  closeModal();
+  toast("Cambio de escuela registrado. La nueva escuela no tiene acceso hasta una nueva Autorización específica.");
+  render();
+}
+
+// ============================================================
+// PANTALLA 18 — BÚSQUEDA CONTEXTUAL
+// ============================================================
+function screenBusqueda(){
+  const actor = actorInfo(STATE.actor);
+  const accesibles = DATA.procesos.filter(p=> actor.id==="fam" ? true : autorizacionVigentePara(actor.id, "Proceso "+p.id));
+  const pid = STATE.params.pid || (accesibles[0] && accesibles[0].id);
+  return `
+    <h1>Búsqueda Contextual</h1>
+    ${accesibles.length===0 ? `<div class="empty-state">No tienes ningún contexto autorizado para buscar todavía.</div>` : `
+    <div class="field">
+      <label>Contexto (Proceso autorizado)</label>
+      <select onchange="goTo('busqueda',{pid:this.value})">
+        ${accesibles.map(p=>`<option value="${p.id}" ${p.id===pid?"selected":""}>${p.situacion.slice(0,50)}…</option>`).join("")}
+      </select>
+    </div>
+    <div class="banner banner-info">Buscando dentro de este contexto: <b>${(DATA.procesos.find(p=>p.id===pid)||{}).situacion||""}</b>. No es posible buscar fuera de los Procesos donde tienes permiso, ni por nombre de Persona acompañada.</div>
+    <div class="field"><input type="text" id="in-busqueda-texto" placeholder="Buscar dentro de este Proceso…" oninput="actualizarBusqueda('${pid}')"></div>
+    <div id="busqueda-resultados"></div>
+    `}
+  `;
+}
+function actualizarBusqueda(pid){
+  const q = document.getElementById("in-busqueda-texto").value.toLowerCase();
+  const cont = document.getElementById("busqueda-resultados");
+  if(!q){ cont.innerHTML = ""; return; }
+  const obs = (DATA.observaciones[pid]||[]).filter(o=>o.descripcion.toLowerCase().includes(q));
+  const ests = (DATA.estrategias[pid]||[]).filter(e=>e.descripcion.toLowerCase().includes(q));
+  const aprs = (DATA.aprendizajes[pid]||[]).filter(a=>a.descripcion.toLowerCase().includes(q));
+  const resultados = [
+    ...obs.map(o=>({tipo:"Observación", texto:o.descripcion})),
+    ...ests.map(e=>({tipo:"Estrategia", texto:e.descripcion})),
+    ...aprs.map(a=>({tipo:"Aprendizaje", texto:a.descripcion})),
+  ];
+  cont.innerHTML = resultados.length
+    ? resultados.map(r=>`<div class="card"><span class="chip chip-activo">${r.tipo}</span><p style="margin-top:6px;">${r.texto}</p></div>`).join("")
+    : `<p class="small muted">Sin resultados dentro de este contexto.</p>`;
+}
+
+// ============================================================
+// PANTALLA 20 — NOTIFICACIONES
+// ============================================================
+function screenNotificaciones(){
+  return `
+    <h1>Notificaciones</h1>
+    <div class="btn-row" style="margin-bottom:12px;"><button class="btn btn-text btn-sm" onclick="marcarTodasLeidas()">Marcar todas como leídas</button></div>
+    ${DATA.notificaciones.map(n=>`
+      <div class="card clickable" tabindex="0" role="button" onclick="abrirNotificacion('${n.id}')" onkeydown="if(event.key==='Enter')abrirNotificacion('${n.id}')" style="${n.leida?'':'border-left:3px solid var(--azul);'}">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <b>${n.tipo}</b><span class="small">${fmt(n.fecha)}</span>
+        </div>
+        <p style="margin:4px 0 0;">${n.texto}</p>
+      </div>
+    `).join("")}
+    <p class="small muted" style="margin-top:10px;">Catálogo cerrado de notificaciones — no existen notificaciones de riesgo, clasificación ni conclusiones diagnósticas de IA.</p>
+  `;
+}
+function marcarTodasLeidas(){ DATA.notificaciones.forEach(n=>n.leida=true); render(); }
+function abrirNotificacion(id){
+  const n = DATA.notificaciones.find(x=>x.id===id);
+  n.leida = true;
+  pushTrace(`Notificación ${id} abierta.`);
+  if(n.destino.screen==="proceso") goTo("proceso", n.destino.params);
+  else goTo(n.destino.screen);
+}
+
+// ============================================================
+// PANTALLA 21 — AUDITORÍA Y TRAZABILIDAD (FAMILIA)
+// ============================================================
+function screenAuditoria(){
+  const actor = actorInfo(STATE.actor);
+  if(actor.id!=="fam"){
+    return `<div class="empty-state">No autorizado: solo el Administrador familiar consulta este panel sobre su propia Persona acompañada.</div>`;
+  }
+  const catLabels = {autorizacion:"Autorización", acceso:"Acceso", modificacion:"Modificación", comparticion:"Compartición", exportacion:"Exportación", revocacion:"Revocación", general:"Otro"};
+  const relevantes = STATE.trace.filter(t=>t.cat && t.cat!=="general");
+  return `
+    <h1>Auditoría y Trazabilidad</h1>
+    <p class="small muted">Metadatos de acceso y gestión sobre tus Procesos — nunca el contenido accedido. Esto no es un historial pedagógico ni un perfil de comportamiento.</p>
+    ${relevantes.length===0 ? `<div class="empty-state">Sin eventos relevantes registrados todavía en esta sesión.</div>` : `
+    <table style="width:100%; border-collapse:collapse;">
+      <thead><tr style="text-align:left; border-bottom:1px solid var(--gris-300);"><th style="padding:6px 4px;">Cuándo</th><th style="padding:6px 4px;">Tipo</th><th style="padding:6px 4px;">Qué ocurrió</th></tr></thead>
+      <tbody>
+      ${relevantes.map(t=>`<tr style="border-bottom:1px solid var(--gris-100);">
+        <td class="small" style="padding:6px 4px; white-space:nowrap;">${t.t}</td>
+        <td style="padding:6px 4px;"><span class="chip chip-familia">${catLabels[t.cat]||t.cat}</span></td>
+        <td class="small" style="padding:6px 4px;">${t.msg}</td>
+      </tr>`).join("")}
+      </tbody>
+    </table>
+    `}
+  `;
+}
+
+// ============================================================
+// PANTALLA 23 — CONFIGURACIÓN DE NOTIFICACIONES
+// ============================================================
+const CONFIG_NOTIF = { correo:true, push:false, silencioso:false, agrupar:true };
+function screenConfigNotificaciones(){
+  return `
+    <h1>Notificaciones — Configuración</h1>
+    <div class="card">
+      <div class="dl">
+        <dt>Dentro de la app</dt><dd>Siempre activo — canal obligatorio, no se puede desactivar</dd>
+      </div>
+      <hr class="divider">
+      <label class="small" style="display:flex; align-items:center; gap:8px;"><input type="checkbox" ${CONFIG_NOTIF.correo?"checked":""} onchange="toggleConfigNotif('correo')"> Correo electrónico</label><br>
+      <label class="small" style="display:flex; align-items:center; gap:8px; margin-top:8px;"><input type="checkbox" ${CONFIG_NOTIF.push?"checked":""} onchange="toggleConfigNotif('push')"> Notificaciones del dispositivo (push)</label><br>
+      <label class="small" style="display:flex; align-items:center; gap:8px; margin-top:8px;"><input type="checkbox" ${CONFIG_NOTIF.silencioso?"checked":""} onchange="toggleConfigNotif('silencioso')"> Modo silencioso</label><br>
+      <label class="small" style="display:flex; align-items:center; gap:8px; margin-top:8px;"><input type="checkbox" ${CONFIG_NOTIF.agrupar?"checked":""} onchange="toggleConfigNotif('agrupar')"> Agrupar notificaciones similares</label>
+    </div>
+    <p class="small muted">Catálogo cerrado: solicitud/aceptación de conexión, solicitud/estado de autorización, revisión pendiente, Acuerdo propuesto/confirmado, seguimiento registrado. No existen categorías de riesgo ni notificaciones que evalúen a la Persona acompañada.</p>
+  `;
+}
+function toggleConfigNotif(key){
+  CONFIG_NOTIF[key] = !CONFIG_NOTIF[key];
+  pushTrace(`Preferencia de notificación "${key}" cambiada a ${CONFIG_NOTIF[key]}.`);
+  toast("Preferencias guardadas.");
+  render();
+}
+
+// ============================================================
+// PANTALLA 22 — IDENTIDAD, RELACIONES Y SESIÓN
+// ============================================================
+function screenSesion(){
+  const actor = actorInfo(STATE.actor);
+  return `
+    <h1>Mi cuenta</h1>
+    <div class="card">
+      <h3>Cómo llegas hoy</h3>
+      <p class="small muted">Un espacio solo para ti, antes de entrar a acompañar. No se guarda, no se comparte, no aparece en ningún panel de trazabilidad ni en ninguna exportación — se borra en cuanto sales de esta pantalla.</p>
+      ${notaTernura("No hace falta que sea nada en concreto. Es solo para que llegues, no para que rindas cuentas.")}
+      <textarea id="in-como-llegas" placeholder="¿Cómo llegas hoy a acompañar?" style="min-height:70px;"></textarea>
+    </div>
+    <div class="card">
+      <h3>Datos propios</h3>
+      <div class="dl">
+        <dt>Nombre</dt><dd>${actor.nombre} (ficticio) — ${actor.rolLabel}</dd>
+        <dt>Correo</dt><dd>${actor.correo}</dd>
+        <dt>Espacio activo</dt><dd>${actor.tipo} <a href="#" onclick="event.preventDefault(); goTo('seleccion-contexto')">(cambiar espacio)</a> · <a href="#" onclick="event.preventDefault(); abrirSelectorActor()">(cambiar actor — solo prototipo)</a></dd>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Sesión</h3>
+      <p class="small">Sesión iniciada: ${STATE.sesion.inicioSesion || "—"}. <b>Sesión abierta ≠ autorización vigente</b>: cada acción sigue comprobando el permiso correspondiente en el momento de ejecutarse.</p>
+      <div class="btn-row">
+        <button class="btn btn-secondary btn-sm" onclick="reautenticar()">Reautenticarse</button>
+        <button class="btn btn-secondary btn-sm" onclick="simularInactividad()">Simular cierre por inactividad</button>
+        <button class="btn btn-danger btn-sm" onclick="cerrarSesion()">Cerrar sesión</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Panel de trazabilidad del prototipo</h3>
+      <p class="small muted">Registro simulado de las acciones realizadas en esta sesión, con fines de demostración (no es la pantalla de Auditoría de la Fase 5, es un panel de apoyo para esta iteración).</p>
+      <div class="trace-panel">
+        ${STATE.trace.map(t=>`<div class="ln">${t.t} — ${t.msg}</div>`).join("") || "<div class='ln'>Sin actividad registrada todavía.</div>"}
+      </div>
+    </div>
+  `;
+}
+function reautenticar(){
+  confirmModal({
+    title:"Reautenticación requerida",
+    body:"Esta operación es especialmente sensible. Confirma tu identidad para continuar.",
+    confirmLabel:"Confirmar identidad",
+    onConfirm:()=>{ STATE.sesion.reautenticada=true; pushTrace("Reautenticación completada."); toast("Identidad confirmada."); render(); }
+  });
+}
+function simularInactividad(){
+  pushTrace("Sesión cerrada por inactividad (simulado). Los datos y las autorizaciones no se vieron afectados.");
+  STATE.autenticado=false; STATE.espacio=null; STATE.actor="fam"; STATE.screen="acceso";
+  toast("Tu sesión se cerró por inactividad.");
+  render();
+}
+function cerrarSesion(){
+  confirmModal({
+    title:"Cerrar sesión",
+    body:"Esto termina la sesión de este dispositivo. Tus datos y autorizaciones no se ven afectados.",
+    confirmLabel:"Cerrar sesión",
+    onConfirm:()=>{
+      pushTrace("Sesión cerrada manualmente.");
+      STATE.autenticado=false; STATE.espacio=null; STATE.actor="fam"; STATE.screen="acceso"; STATE.history=[];
+      render();
+    }
+  });
+}
+
+// ============================================================
+// CURRICULUMSERVICE (Fase 8.3) — Adecuación curricular NEM 2022
+// ============================================================
+// Aislamiento estricto: este módulo NUNCA lee ni escribe DATA, STATE, ACTORES,
+// PERSONAS_VERIFICADAS, ni ninguna estructura de personas/procesos/autorizaciones.
+// Su única superficie de contacto con el resto de la aplicación son las funciones
+// get*() expuestas al final de este bloque, que devuelven datos curriculares puros
+// (ids y textos del catálogo), nunca nada de una Persona acompañada. La escritura
+// del "Referente curricular" en una Situación/Observación ocurre en el código de
+// esas pantallas, tomando los ids devueltos aquí — nunca al revés.
+//
+// Fuente curricular OPERATIVA (no normativa SEP): curriculo-primaria-nem v1.0,
+// generado a partir de "Generador de Planeaciones Primaria.xlsx". Ver CURRICULUM_FUENTE.
+
+const CURRICULUM_BASE_URL = "./curriculo/";
+const CURRICULUM_FUENTE = {
+  catalogo: "curriculo-primaria-nem",
+  fuenteOperativa: "Generador de Planeaciones Primaria.xlsx",
+  esNormativoSEP: false, // ver Fase 8.3, sección 29 del encargo: fuente operativa ≠ fuente normativa
+};
+// Archivos del catálogo remoto (nombres lógicos → nombre de archivo real en el repositorio).
+const CURRICULUM_ARCHIVOS = {
+  version: "version.json",
+  manifest: "manifest.json",
+  fases: "fases.json",
+  grados: "grados.json",
+  camposFormativos: "campos-formativos.json",
+  ejesArticuladores: "ejes-articuladores.json",
+  contenidos: "contenidos.json",
+  pdas: "pdas.json",
+  proyectos: "proyectos.json",
+  gradoCampoContenido: "grado-campo-contenido.json",
+  contenidoPda: "contenido-pda.json",
+  proyectoEje: "proyecto-eje.json",
+  proyectoCampo: "proyecto-campo.json",
+  proyectoContenido: "proyecto-contenido.json",
+  proyectoProposito: "proyecto-proposito.json",
+  proyectoPda: "proyecto-pda.json",
+  discrepanciasCampos: "discrepancias-campos.json",
+  discrepanciasEjes: "discrepancias-ejes.json",
+  incidenciasContenidos: "incidencias-contenidos.json",
+  incidenciasProyectos: "incidencias-proyectos.json",
+};
+// Catálogos pequeños necesarios para poblar la interfaz curricular inicial (carga bajo demanda,
+// Fase 8.3 sección 8): se cargan juntos la primera vez que se visita la sección curricular,
+// nunca al abrir Conociéndonos en general.
+const CURRICULUM_ARCHIVOS_INICIALES = ["version","fases","grados","camposFormativos","ejesArticuladores"];
+
+// ---------- estado interno del servicio (aislado de STATE de la aplicación) ----------
+const _curriculumMem = {}; // caché en memoria de la sesión: { nombreArchivo: {version, data} }
+let _curriculumVersionActiva = null;   // versión confirmada y en uso esta sesión
+let _curriculumVersionRevisada = false; // evita revisar version.json más de una vez por visita a la sección
+let _curriculumActualizacionPendiente = null; // {versionNueva, motivo} si una migración de versión falló
+
+// ---------- IndexedDB: única persistencia entre sesiones, exclusiva de datos curriculares ----------
+const CURRICULUM_DB_NAME = "conociendonos-curriculo-cache";
+const CURRICULUM_STORE = "archivos";
+function _curriculumAbrirDB(){
+  return new Promise((resolve, reject)=>{
+    if(!("indexedDB" in window)){ reject(new Error("IndexedDB no disponible")); return; }
+    const req = indexedDB.open(CURRICULUM_DB_NAME, 1);
+    req.onupgradeneeded = ()=>{ req.result.createObjectStore(CURRICULUM_STORE, {keyPath:"archivo"}); };
+    req.onsuccess = ()=>resolve(req.result);
+    req.onerror = ()=>reject(req.error);
+  });
+}
+async function _curriculumDbGet(archivo){
+  try{
+    const db = await _curriculumAbrirDB();
+    return await new Promise((resolve, reject)=>{
+      const tx = db.transaction(CURRICULUM_STORE, "readonly");
+      const req = tx.objectStore(CURRICULUM_STORE).get(archivo);
+      req.onsuccess = ()=>resolve(req.result || null);
+      req.onerror = ()=>reject(req.error);
+    });
+  } catch(e){ return null; } // IndexedDB no disponible: se degrada a caché en memoria únicamente
+}
+async function _curriculumDbSet(archivo, version, data){
+  try{
+    const db = await _curriculumAbrirDB();
+    await new Promise((resolve, reject)=>{
+      const tx = db.transaction(CURRICULUM_STORE, "readwrite");
+      tx.objectStore(CURRICULUM_STORE).put({archivo, version, data, fecha: new Date().toISOString()});
+      tx.oncomplete = resolve; tx.onerror = ()=>reject(tx.error);
+    });
+  } catch(e){ /* degradación silenciosa a memoria; no es un error que deba interrumpir a la persona usuaria */ }
+}
+async function _curriculumDbBorrarVersion(versionAEliminar){
+  // Purga NO destructiva prematura: solo se llama después de confirmar que la nueva versión
+  // cargó correctamente (ver _curriculumRevisarVersion). Nunca se invoca si la migración falló.
+  try{
+    const db = await _curriculumAbrirDB();
+    const tx = db.transaction(CURRICULUM_STORE, "readwrite");
+    const store = tx.objectStore(CURRICULUM_STORE);
+    const req = store.getAll();
+    req.onsuccess = ()=>{
+      (req.result||[]).forEach(entry=>{ if(entry.version===versionAEliminar) store.delete(entry.archivo); });
+    };
+    await new Promise((resolve)=>{ tx.oncomplete = resolve; tx.onerror = resolve; });
+  } catch(e){ /* no crítico */ }
+}
+
+// ---------- comprobación de versión (sección "Versionado y caché" — precisiones aprobadas) ----------
+// Regla: una sesión no mezcla datos de versiones distintas. Toda entrada de caché está etiquetada
+// con la versión con la que se descargó. No se borra la versión anterior hasta que la nueva haya
+// podido cargarse correctamente (validada con los catálogos pequeños). Si la validación falla,
+// se conserva la versión previa como activa y se registra una actualización pendiente.
+// Nota de concurrencia importante: cargarPanelCurricular() pide varios catálogos EN PARALELO
+// (Promise.all), y cada uno internamente necesita conocer la versión activa. Sin protección,
+// varias llamadas concurrentes podrían ejecutar la revisión de versión a la vez y obtener un
+// valor incompleto a mitad de camino — exactamente el riesgo de "mezclar registros entre
+// versiones" que se pidió evitar. _curriculumRevisionPromise garantiza que, si una revisión ya
+// está en curso, cualquier llamada concurrente espera el MISMO resultado final, en vez de
+// disparar una revisión propia o leer un valor todavía no resuelto.
+let _curriculumRevisionPromise = null;
+async function _curriculumRevisarVersion(){
+  if(_curriculumVersionRevisada) return _curriculumVersionActiva;
+  if(_curriculumRevisionPromise) return _curriculumRevisionPromise;
+  _curriculumRevisionPromise = _curriculumRevisarVersionInterno();
+  const resultado = await _curriculumRevisionPromise;
+  _curriculumRevisionPromise = null;
+  return resultado;
+}
+async function _curriculumRevisarVersionInterno(){
+  if(_curriculumVersionRevisada) return _curriculumVersionActiva;
+  _curriculumVersionRevisada = true;
+  let versionRemota = null;
+  try{
+    const r = await fetch(CURRICULUM_BASE_URL + CURRICULUM_ARCHIVOS.version, {cache:"no-store"});
+    if(r.ok){ const j = await r.json(); versionRemota = j.version; }
+  } catch(e){ /* sin red: se maneja abajo */ }
+
+  const entradaVersionCacheada = await _curriculumDbGet(CURRICULUM_ARCHIVOS.version);
+  const versionCacheada = entradaVersionCacheada ? entradaVersionCacheada.data.version : null;
+
+  if(!versionRemota){
+    // Sin conexión (o version.json inalcanzable): usar la última versión válida conocida, si existe.
+    _curriculumVersionActiva = versionCacheada; // puede ser null si nunca se descargó nada
+    return _curriculumVersionActiva;
+  }
+
+  if(!versionCacheada){
+    // Primera vez: no hay nada que migrar, simplemente se adopta la versión remota.
+    _curriculumVersionActiva = versionRemota;
+    await _curriculumDbSet(CURRICULUM_ARCHIVOS.version, versionRemota, {version: versionRemota});
+    return _curriculumVersionActiva;
+  }
+
+  if(versionCacheada === versionRemota){
+    _curriculumVersionActiva = versionRemota;
+    return _curriculumVersionActiva;
+  }
+
+  // Cambio de versión detectado: NO se invalida nada todavía. Se intenta cargar y validar
+  // los catálogos pequeños bajo la nueva versión antes de mover el puntero de versión activa.
+  try{
+    for(const nombre of ["fases","grados","camposFormativos","ejesArticuladores"]){
+      const resp = await fetch(CURRICULUM_BASE_URL + CURRICULUM_ARCHIVOS[nombre], {cache:"no-store"});
+      if(!resp.ok) throw new Error("No se pudo validar "+nombre+" en la versión nueva");
+      const data = await resp.json();
+      await _curriculumDbSet(CURRICULUM_ARCHIVOS[nombre], versionRemota, data);
+      _curriculumMem[CURRICULUM_ARCHIVOS[nombre]] = {version: versionRemota, data};
+    }
+    // Validación exitosa: ahora sí se activa la nueva versión y se purga la anterior (no antes).
+    await _curriculumDbSet(CURRICULUM_ARCHIVOS.version, versionRemota, {version: versionRemota});
+    await _curriculumDbBorrarVersion(versionCacheada);
+    _curriculumVersionActiva = versionRemota;
+    pushTrace(`Catálogo curricular actualizado de la versión ${versionCacheada} a ${versionRemota}.`);
+  } catch(e){
+    // La migración falló: se conserva la versión anterior como activa (nunca se mezclan versiones)
+    // y se deja constancia de que existe una actualización pendiente, sin romper nada.
+    _curriculumVersionActiva = versionCacheada;
+    _curriculumActualizacionPendiente = {versionNueva: versionRemota, motivo: e.message};
+  }
+  return _curriculumVersionActiva;
+}
+
+// ---------- carga genérica de un archivo del catálogo, con caché por versión ----------
+async function _curriculumCargar(nombreLogico){
+  const archivo = CURRICULUM_ARCHIVOS[nombreLogico];
+  const version = await _curriculumRevisarVersion();
+
+  // 1. Caché en memoria de la sesión (más rápida, evita incluso tocar IndexedDB en la misma visita)
+  if(_curriculumMem[archivo] && (version===null || _curriculumMem[archivo].version===version)){
+    return {data:_curriculumMem[archivo].data, estado:"cache-memoria", version:_curriculumMem[archivo].version};
+  }
+
+  // 2. Caché persistente (IndexedDB), solo si coincide con la versión activa de esta sesión
+  const entrada = await _curriculumDbGet(archivo);
+  if(entrada && (version===null || entrada.version===version)){
+    _curriculumMem[archivo] = {version:entrada.version, data:entrada.data};
+    return {data:entrada.data, estado:"cache-indexeddb", version:entrada.version};
+  }
+
+  // 3. Red — carga bajo demanda, solo cuando de verdad se necesita este archivo específico
+  try{
+    const resp = await fetch(CURRICULUM_BASE_URL + archivo);
+    if(!resp.ok) throw new Error("HTTP "+resp.status);
+    const data = await resp.json();
+    const versionParaGuardar = version || (await _curriculumDbGet(CURRICULUM_ARCHIVOS.version))?.data?.version || "desconocida";
+    _curriculumMem[archivo] = {version:versionParaGuardar, data};
+    await _curriculumDbSet(archivo, versionParaGuardar, data);
+    return {data, estado:"red", version:versionParaGuardar};
+  } catch(e){
+    // 4. Sin red y sin caché válida para este archivo: si existe CUALQUIER copia previa (aunque
+    // sea de una versión distinta), se usa como último recurso, marcada explícitamente como tal —
+    // preferible a dejar la pantalla vacía, y nunca se presenta como si fuera la versión vigente.
+    if(entrada){
+      return {data:entrada.data, estado:"cache-obsoleta-sin-conexion", version:entrada.version};
+    }
+    throw new Error("catalogo-no-disponible");
+  }
+}
+
+// ---------- API pública del servicio (nombres conceptuales del encargo, sección 7) ----------
+async function getFases(){ const r = await _curriculumCargar("fases"); return r.data; }
+async function getGrados(){ const r = await _curriculumCargar("grados"); return r.data; }
+async function getCamposFormativos(){ const r = await _curriculumCargar("camposFormativos"); return r.data; }
+async function getEjesArticuladores(){ const r = await _curriculumCargar("ejesArticuladores"); return r.data; }
+
+async function getContenidos(gradoId, campoFormativoId){
+  const rel = (await _curriculumCargar("gradoCampoContenido")).data;
+  const cont = (await _curriculumCargar("contenidos")).data;
+  const idsRelevantes = rel.filter(r=>r.grado_id===gradoId && r.campo_formativo_id===campoFormativoId).map(r=>r.contenido_id);
+  return cont.filter(c=>idsRelevantes.includes(c.id));
+}
+async function getPdas(gradoId, campoFormativoId, contenidoId){
+  // Nota de diseño (documentada en el Diseño Técnico): un mismo texto de Contenido puede repetirse
+  // en distintos Grado+Campo con PDA distintos — por eso esta función exige los tres identificadores,
+  // no solo contenidoId, para no mezclar PDA de un grado con los de otro.
+  const rel = (await _curriculumCargar("contenidoPda")).data;
+  const pdasTodos = (await _curriculumCargar("pdas")).data;
+  const idsRelevantes = rel.filter(r=>r.grado_id===gradoId && r.campo_formativo_id===campoFormativoId && r.contenido_id===contenidoId).map(r=>r.pda_id);
+  return pdasTodos.filter(p=>idsRelevantes.includes(p.registro_id));
+}
+async function getProyectos(gradoId){
+  const proy = (await _curriculumCargar("proyectos")).data;
+  return gradoId ? proy.filter(p=>p.grado_id===gradoId) : proy;
+}
+async function getProyectoEjes(proyectoId){
+  const rel = (await _curriculumCargar("proyectoEje")).data;
+  const ejes = (await _curriculumCargar("ejesArticuladores")).data;
+  const ids = rel.filter(r=>r.proyecto_id===proyectoId).map(r=>r.eje_id);
+  return ejes.filter(e=>ids.includes(e.id));
+}
+async function getProyectoCampos(proyectoId){
+  const rel = (await _curriculumCargar("proyectoCampo")).data;
+  return rel.filter(r=>r.proyecto_id===proyectoId);
+}
+async function getProyectoContenidos(proyectoId){
+  const rel = (await _curriculumCargar("proyectoContenido")).data;
+  return rel.filter(r=>r.proyecto_id===proyectoId);
+}
+async function getProyectoProposito(proyectoId){
+  const rel = (await _curriculumCargar("proyectoProposito")).data;
+  return rel.filter(r=>r.proyecto_id===proyectoId);
+}
+async function getProyectoPdas(proyectoId){
+  const rel = (await _curriculumCargar("proyectoPda")).data;
+  return rel.filter(r=>r.proyecto_id===proyectoId);
+}
+async function getDiscrepanciasYIncidencias(){
+  // Expone las auditorías ya existentes en la fuente (Fase 8.3, sección 28): nunca se corrigen
+  // ni se ocultan silenciosamente, se conservan y se muestran como lo que son.
+  const [dc, de, ic, ip] = await Promise.all([
+    _curriculumCargar("discrepanciasCampos"), _curriculumCargar("discrepanciasEjes"),
+    _curriculumCargar("incidenciasContenidos"), _curriculumCargar("incidenciasProyectos"),
+  ]);
+  return {discrepanciasCampos:dc.data, discrepanciasEjes:de.data, incidenciasContenidos:ic.data, incidenciasProyectos:ip.data};
+}
+function getCurriculumEstadoConexion(){
+  return {
+    versionActiva: _curriculumVersionActiva,
+    actualizacionPendiente: _curriculumActualizacionPendiente,
+    fuente: CURRICULUM_FUENTE,
+  };
+}
+
+// ============================================================
+// ARRANQUE
+// ============================================================
+render();
+
+/* registro del Service Worker: solo funciona servido por https:// o localhost.
+   Si el archivo se abre suelto (file://) esta línea simplemente no hace nada. */
+if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(e => console.warn("Service Worker no se pudo registrar:", e));
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "id": "./ejemplo.html",
+  "name": "Vozcalizador (prueba)",
+  "short_name": "Vozc. prueba",
+  "lang": "es-MX",
+  "description": "Versión de prueba de Vozcalizador, con datos de ejemplo para conocerla.",
+  "start_url": "./ejemplo.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icono-prueba-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icono-prueba-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
